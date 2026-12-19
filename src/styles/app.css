@@ -361,6 +361,8 @@ h3 {
 .map-legend__head {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
   color: var(--text-muted);
   margin-bottom: 8px;
 }
@@ -463,14 +465,29 @@ h3 {
   font-weight: 600;
 }
 
+.time-slider__track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
 .time-slider__range {
   flex: 1;
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) var(--pct), #334155 var(--pct));
+  /* Played part in accent; past-to-now track in slate; nowcast/forecast part lighter and dashed-looking. */
+  background:
+    linear-gradient(to right, var(--accent) var(--pct), transparent var(--pct)),
+    linear-gradient(to right, #334155 var(--now), #1e293b var(--now));
   cursor: pointer;
+}
+
+.time-slider__range:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .time-slider__range::-webkit-slider-thumb {
@@ -480,6 +497,27 @@ h3 {
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid var(--bg);
+}
+
+.time-slider__now {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--text-muted);
+  pointer-events: none;
+}
+
+.play-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.map-legend__pending a {
+  color: var(--text);
 }
 
 /* ---------- Right panel ---------- */

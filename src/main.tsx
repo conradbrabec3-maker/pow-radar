@@ -9,10 +9,13 @@ import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./map/maplibreSetup";
+import { installRadarProtocol } from "./radar/protocol";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
 import App from "./App";
+
+installRadarProtocol();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

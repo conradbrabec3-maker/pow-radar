@@ -1,9 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { AttributionControl, Map as MLMap, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point } from "geojson";
 import { buildBaseStyle } from "../map/mapStyle";
+import { RadarLayers } from "../map/radarLayers";
+import type { RadarFrame } from "../radar/geomet";
+import type { RadarSource } from "../radar/useRadar";
 import type { MapLayerId, Resort } from "../types/forecast";
-import { MapLegend } from "./MapLegend";
+import { MapLegend, type RadarLegendInfo } from "./MapLegend";
 
 interface Props {
   resorts: Resort[];
@@ -13,6 +16,15 @@ interface Props {
   /** Increment-only token: when it changes, the map flies to the selected resort. */
   flyToken: number;
   onSelectResort: (id: string) => void;
+  radar: {
+    frames: RadarFrame[];
+    index: number;
+    source: RadarSource | null;
+    legend: RadarLegendInfo;
+  };
+  /** Filled in by the map so the animation can wait for a frame's tiles before showing it. */
+  radarReadyRef: MutableRefObject<((index: number) => boolean) | null>;
+  onViewChange: (center: [number, number], zoom: number) => void;
 }
 
 /** Initial view: southern BC / AB Rockies, covering all seeded resorts (like the reference). */
@@ -35,11 +47,25 @@ function resortFeatures(resorts: Resort[], favs: string[], selectedId: string): 
   };
 }
 
-export function MapView({ resorts, favouriteIds, selectedId, activeLayer, flyToken, onSelectResort }: Props) {
+export function MapView({
+  resorts,
+  favouriteIds,
+  selectedId,
+  activeLayer,
+  flyToken,
+  onSelectResort,
+  radar,
+  radarReadyRef,
+  onViewChange,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const onSelectRef = useRef(onSelectResort);
   onSelectRef.current = onSelectResort;
+  const radarLayersRef = useRef<RadarLayers | null>(null);
+  const [styleReady, setStyleReady] = useState(false);
+  const onViewRef = useRef(onViewChange);
+  onViewRef.current = onViewChange;
   const latest = useRef({ resorts, favouriteIds, selectedId });
   latest.current = { resorts, favouriteIds, selectedId };
 
@@ -60,8 +86,19 @@ export function MapView({ resorts, favouriteIds, selectedId, activeLayer, flyTok
     map.touchZoomRotate.disableRotation();
     map.addControl(new AttributionControl({ compact: true }), "bottom-right");
     mapRef.current = map;
+    // Dev-only handle for debugging in the browser console.
+    if (import.meta.env.DEV) (window as unknown as { __map?: MLMap }).__map = map;
+
+    const reportView = () => {
+      const c = map.getCenter();
+      onViewRef.current([c.lng, c.lat], map.getZoom());
+    };
+    map.on("moveend", reportView);
 
     map.on("load", () => {
+      radarLayersRef.current = new RadarLayers(map);
+      setStyleReady(true);
+      reportView();
       const { resorts: rs, favouriteIds: favs, selectedId: sel } = latest.current;
       map.addSource(RESORT_SOURCE, { type: "geojson", data: resortFeatures(rs, favs, sel) });
       map.addLayer({
@@ -122,6 +159,8 @@ export function MapView({ resorts, favouriteIds, selectedId, activeLayer, flyTok
 
     return () => {
       resize.disconnect();
+      radarLayersRef.current = null;
+      setStyleReady(false);
       map.remove();
       mapRef.current = null;
     };
@@ -132,6 +171,15 @@ export function MapView({ resorts, favouriteIds, selectedId, activeLayer, flyTok
     const src = mapRef.current?.getSource(RESORT_SOURCE) as GeoJSONSource | undefined;
     src?.setData(resortFeatures(resorts, favouriteIds, selectedId));
   }, [resorts, favouriteIds, selectedId]);
+
+  // Radar frames: show the current one, preload the next, hide the rest.
+  const radarVisible = activeLayer === "radar";
+  useEffect(() => {
+    const layers = radarLayersRef.current;
+    if (!styleReady || !layers) return;
+    layers.sync(radar.frames, radar.source, radarVisible, radar.index);
+    radarReadyRef.current = (i: number) => layers.isFrameLoaded(radar.frames, i);
+  }, [styleReady, radar.frames, radar.source, radar.index, radarVisible, radarReadyRef]);
 
   // Fly to the selected resort when asked (search, sidebar click).
   useEffect(() => {
@@ -146,8 +194,12 @@ export function MapView({ resorts, favouriteIds, selectedId, activeLayer, flyTok
   return (
     <div className="map-shell">
       <div ref={containerRef} className="map-canvas" />
-      <div className="map-badge">Terrain: AWS Terrain Tiles</div>
-      <MapLegend layer={activeLayer} />
+      <div className="map-badge">
+        {radarVisible && radar.source
+          ? `Radar: ${radar.source === "geomet" ? "Environment Canada" : "RainViewer"} · Terrain: AWS Terrain Tiles`
+          : "Terrain: AWS Terrain Tiles"}
+      </div>
+      <MapLegend layer={activeLayer} radar={radar.legend} />
     </div>
   );
 }
