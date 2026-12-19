@@ -187,6 +187,43 @@ mod tests {
         assert_ne!(cache_key("https://a"), cache_key("https://b"));
     }
 
+    /// Network failure (here an HTTP 404 from an allowed host) with an expired cache entry must
+    /// return the cached body marked stale, so the UI can show it as "offline" (§7).
+    #[test]
+    fn falls_back_to_stale_cache_when_the_request_fails() {
+        let dir = std::env::temp_dir().join(format!("powradar-stale-{}", now_ms()));
+        let url = "https://api.open-meteo.com/v1/__powradar_missing_endpoint__";
+        let path = dir.join("http").join(cache_key(url));
+        let old = FetchResult { body: "yesterday".into(), fetched_at: 1, from_cache: false, stale: false };
+        write_cache(&path, &old).unwrap();
+
+        let rt = tokio_runtime();
+        let got = rt.block_on(fetch_text_cached(dir.clone(), url, 60)).unwrap();
+        assert_eq!(got.body, "yesterday");
+        assert!(got.stale && got.from_cache);
+
+        // Without a cache entry the error is reported.
+        let _ = fs::remove_dir_all(&dir);
+        assert!(rt.block_on(fetch_text_cached(dir.clone(), url, 60)).is_err());
+    }
+
+    #[test]
+    fn serves_fresh_cache_without_touching_the_network() {
+        let dir = std::env::temp_dir().join(format!("powradar-fresh-{}", now_ms()));
+        let url = "https://api.open-meteo.com/v1/__powradar_never_requested__";
+        let path = dir.join("http").join(cache_key(url));
+        let entry = FetchResult { body: "fresh".into(), fetched_at: now_ms(), from_cache: false, stale: false };
+        write_cache(&path, &entry).unwrap();
+        let got = tokio_runtime().block_on(fetch_text_cached(dir.clone(), url, 3600)).unwrap();
+        assert_eq!(got.body, "fresh");
+        assert!(got.from_cache && !got.stale);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn tokio_runtime() -> tauri::async_runtime::TokioRuntime {
+        tauri::async_runtime::TokioRuntime::new().unwrap()
+    }
+
     #[test]
     fn cache_round_trip_and_stale_fallback() {
         let dir = std::env::temp_dir().join(format!("powradar-test-{}", now_ms()));

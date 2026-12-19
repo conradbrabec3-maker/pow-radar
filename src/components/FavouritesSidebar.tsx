@@ -23,7 +23,6 @@ export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect,
     return list;
   }, [favourites, forecasts, sort]);
 
-  const anySample = rows.some((r) => forecasts[r.id]?.isSample);
 
   return (
     <aside className="sidebar">
@@ -57,7 +56,7 @@ export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect,
                 </button>
                 <button type="button" className="fav-row__main" onClick={() => onSelect(r.id)}>
                   <span className="fav-row__name">{r.name}</span>
-                  <span className="fav-row__snow">{fc ? `${fc.next24hCm} cm` : "—"}</span>
+                  <span className="fav-row__snow">{fc ? `${fc.next24hCm} cm` : <span className="fav-row__pending">…</span>}</span>
                 </button>
               </div>
             </li>
@@ -69,7 +68,7 @@ export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect,
         + Add a resort
       </button>
 
-      {anySample && <p className="sidebar__note">Next-24 h totals are sample data until Phase 3.</p>}
+      <p className="sidebar__note">Next-24 h snow at each summit, from the 7-model blend.</p>
     </aside>
   );
 }

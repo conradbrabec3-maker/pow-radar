@@ -53,8 +53,12 @@ export interface DailySummary {
   windKmh: number | null;
   windDir: string | null;
   condition: string;
-  /** Min–max of the individual models' totals (Phase 3). */
+  /** Min–max of the individual models' totals (§6.6). */
   spreadCm?: [number, number];
+  /** §6.6 confidence from the model spread. */
+  confidence?: "high" | "medium" | "low" | null;
+  /** Each model's own total for the day, for the model breakdown view. */
+  modelTotals?: Array<{ model: string; name: string; totalCm: number | null }>;
 }
 
 export interface ModelSeries {
@@ -67,7 +71,11 @@ export interface ResortForecast {
   /** True for placeholder data; the UI must then show a "sample" label (§11 rule 3). */
   isSample: boolean;
   updatedAt: string;
+  /** True when the network failed and this came from an expired cache (§7). */
+  stale?: boolean;
+  /** All snow numbers are at the summit point unless named otherwise. */
   next24hCm: number;
+  next72hCm?: number;
   next5dCm: number;
   baseDepthCm: number | null;
   summitTempC: number | null;

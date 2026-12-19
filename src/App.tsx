@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import resortSeed from "./data/resorts.json";
-import { sampleForecast } from "./data/sampleForecast";
 import { Header } from "./components/Header";
 import { FavouritesSidebar } from "./components/FavouritesSidebar";
 import { MapView } from "./components/MapView";
 import { TimeSlider } from "./components/TimeSlider";
 import { ResortPanel } from "./components/ResortPanel";
+import { ModelBreakdown } from "./components/ModelBreakdown";
+import { useForecasts } from "./blend/useForecasts";
 import { installExternalLinkHandler } from "./lib/externalLinks";
 import { formatOffset } from "./radar/geomet";
 import { useRadar } from "./radar/useRadar";
@@ -126,11 +127,20 @@ export default function App() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  // Phase 1: sample forecasts for every resort (flagged isSample). Phase 3 swaps in the live blend.
-  const forecasts = useMemo<Record<string, ResortForecast>>(
-    () => Object.fromEntries(RESORTS.map((r) => [r.id, sampleForecast(r.id)])),
-    [],
+  // Live blended forecasts (Phase 3) for favourites plus whichever resort is selected.
+  const forecastTargets = useMemo(
+    () => RESORTS.filter((r) => favouriteIds.includes(r.id) || r.id === selectedId),
+    [favouriteIds, selectedId],
   );
+  const forecastEntries = useForecasts(forecastTargets);
+  const forecasts = useMemo<Record<string, ResortForecast>>(
+    () =>
+      Object.fromEntries(
+        Object.entries(forecastEntries).flatMap(([id, e]) => (e.forecast ? [[id, e.forecast] as const] : [])),
+      ),
+    [forecastEntries],
+  );
+  const [openDay, setOpenDay] = useState<string | null>(null);
 
   const favourites = useMemo(() => RESORTS.filter((r) => favouriteIds.includes(r.id)), [favouriteIds]);
   const selected = RESORTS.find((r) => r.id === selectedId) ?? RESORTS[0];
@@ -203,11 +213,25 @@ export default function App() {
         <ResortPanel
           resort={selected}
           forecast={forecasts[selected.id]}
+          status={forecastEntries[selected.id]?.status ?? "loading"}
+          updatedText={
+            forecasts[selected.id]
+              ? `${ago(Date.parse(forecasts[selected.id].updatedAt))}${forecasts[selected.id].stale ? " · offline" : ""}`
+              : null
+          }
+          onOpenDay={setOpenDay}
           isFavourite={favouriteIds.includes(selected.id)}
           onToggleFavourite={() => toggleFavourite(selected.id)}
           onOpenTopo={() => setNotice("The topo map view arrives in Phase 4.")}
         />
       </main>
+      {openDay && forecasts[selected.id]?.daily.find((d) => d.date === openDay) && (
+        <ModelBreakdown
+          resort={selected}
+          day={forecasts[selected.id].daily.find((d) => d.date === openDay)!}
+          onClose={() => setOpenDay(null)}
+        />
+      )}
       {notice && (
         <div className="toast" role="status">
           {notice}
