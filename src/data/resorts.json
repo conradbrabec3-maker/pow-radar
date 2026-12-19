@@ -1,0 +1,66 @@
+{
+  "_note": "Seed resorts from PROMPT.md §4. Coordinates/elevations are APPROXIMATE and must be verified against OpenSkiMap ski-area data in Phase 3/4. Summit points use the base coordinate with the summit elevation until the top-lift location is known. Coordinates are [lon, lat].",
+  "defaultResortId": "lake-louise",
+  "resorts": [
+    {
+      "id": "lake-louise",
+      "name": "Lake Louise",
+      "region": "Banff National Park, AB",
+      "country": "CA",
+      "timezone": "America/Edmonton",
+      "base": { "coord": [-116.1622, 51.4417], "elevationM": 1646 },
+      "summit": { "coord": [-116.1622, 51.4417], "elevationM": 2637 },
+      "source": "PROMPT.md seed (unverified)"
+    },
+    {
+      "id": "sunshine-village",
+      "name": "Sunshine",
+      "region": "Banff National Park, AB",
+      "country": "CA",
+      "timezone": "America/Edmonton",
+      "base": { "coord": [-115.78, 51.08], "elevationM": 1660 },
+      "summit": { "coord": [-115.78, 51.08], "elevationM": 2730 },
+      "source": "PROMPT.md seed (unverified)"
+    },
+    {
+      "id": "kicking-horse",
+      "name": "Kicking Horse",
+      "region": "Golden, BC",
+      "country": "CA",
+      "timezone": "America/Edmonton",
+      "base": { "coord": [-117.05, 51.3], "elevationM": 1190 },
+      "summit": { "coord": [-117.05, 51.3], "elevationM": 2450 },
+      "source": "PROMPT.md seed (unverified)"
+    },
+    {
+      "id": "revelstoke",
+      "name": "Revelstoke",
+      "region": "Revelstoke, BC",
+      "country": "CA",
+      "timezone": "America/Vancouver",
+      "base": { "coord": [-118.16, 50.96], "elevationM": 510 },
+      "summit": { "coord": [-118.16, 50.96], "elevationM": 2225 },
+      "source": "PROMPT.md seed (unverified)"
+    },
+    {
+      "id": "whistler-blackcomb",
+      "name": "Whistler Blackcomb",
+      "region": "Whistler, BC",
+      "country": "CA",
+      "timezone": "America/Vancouver",
+      "base": { "coord": [-122.95, 50.11], "elevationM": 675 },
+      "summit": { "coord": [-122.95, 50.11], "elevationM": 2280 },
+      "source": "PROMPT.md seed (unverified)"
+    },
+    {
+      "id": "fernie",
+      "name": "Fernie",
+      "region": "Fernie, BC",
+      "country": "CA",
+      "timezone": "America/Edmonton",
+      "base": { "coord": [-115.09, 49.46], "elevationM": 1070 },
+      "summit": { "coord": [-115.09, 49.46], "elevationM": 2130 },
+      "source": "PROMPT.md seed (unverified)"
+    }
+  ]
+}

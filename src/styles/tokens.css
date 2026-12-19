@@ -1,0 +1,28 @@
+/* Design tokens from PROMPT.md §8.1–8.2 */
+:root {
+  --bg: #0b1220;
+  --surface: #111a2e;
+  --surface-2: #16233b;
+  --surface-3: #1b2a44;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --text-strong: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #7dd3fc;
+  --accent-ink: #0b1220;
+  --snow-purple: #c4b5fd;
+  --snow-purple-strong: #c084fc;
+  --snow-blue: #7dd3fc;
+  --indigo: #818cf8;
+  --slate-bar: #334155;
+  --heart: #fb7185;
+  --alert-bg: #2e1065;
+
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+
+  --radius-card: 20px;
+  --radius-map: 24px;
+  --radius-button: 14px;
+  --radius-pill: 999px;
+}
