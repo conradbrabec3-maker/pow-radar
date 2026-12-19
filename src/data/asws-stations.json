@@ -1,0 +1,1463 @@
+{
+ "_note": "BC Automated Snow Weather Station locations (active only), from DataBC WFS layer WHSE_WATER_MANAGEMENT.SSL_SNOW_ASWS_STNS_SP (openmaps.gov.bc.ca), fetched 2026-12-19. Licence: Open Government Licence – British Columbia. Coordinates are [lon, lat]. Hourly data: https://www.env.gov.bc.ca/wsd/data_searches/snow/asws/data/{SD,SW,TA,PC}.csv",
+ "stations": [
+  {
+   "id": "1A01P",
+   "name": "Yellowhead Lake",
+   "elevationM": 1860,
+   "coord": [
+    -118.5475,
+    52.90622
+   ]
+  },
+  {
+   "id": "1A02P",
+   "name": "McBride Upper",
+   "elevationM": 1610,
+   "coord": [
+    -120.31926,
+    53.30604
+   ]
+  },
+  {
+   "id": "1A03P",
+   "name": "Barkerville",
+   "elevationM": 1470,
+   "coord": [
+    -121.49183,
+    53.05734
+   ]
+  },
+  {
+   "id": "1A05P",
+   "name": "Longworth Upper",
+   "elevationM": 1740,
+   "coord": [
+    -121.4431,
+    53.95083
+   ]
+  },
+  {
+   "id": "1A12P",
+   "name": "Kaza Lake",
+   "elevationM": 1257,
+   "coord": [
+    -126.2976,
+    56.02119
+   ]
+  },
+  {
+   "id": "1A14P",
+   "name": "Hedrick Lake",
+   "elevationM": 1130,
+   "coord": [
+    -121,
+    54.10578
+   ]
+  },
+  {
+   "id": "1A15P",
+   "name": "Knudsen Lake",
+   "elevationM": 1580,
+   "coord": [
+    -120.78281,
+    54.30266
+   ]
+  },
+  {
+   "id": "1A17P",
+   "name": "Revolution Creek",
+   "elevationM": 1680,
+   "coord": [
+    -120.3752,
+    53.78422
+   ]
+  },
+  {
+   "id": "1A19P",
+   "name": "Dome Mountain",
+   "elevationM": 1774,
+   "coord": [
+    -121.02311,
+    53.62186
+   ]
+  },
+  {
+   "id": "1B01P",
+   "name": "Mount Wells",
+   "elevationM": 1490,
+   "coord": [
+    -126.42361,
+    53.72861
+   ]
+  },
+  {
+   "id": "1B02P",
+   "name": "Tahtsa Lake",
+   "elevationM": 1300,
+   "coord": [
+    -127.64389,
+    53.59306
+   ]
+  },
+  {
+   "id": "1B08P",
+   "name": "Mt. Pondosy",
+   "elevationM": 1400,
+   "coord": [
+    -126.88111,
+    53.1525
+   ]
+  },
+  {
+   "id": "1C05P",
+   "name": "McGillivray Pass",
+   "elevationM": 1718,
+   "coord": [
+    -122.62538,
+    50.69856
+   ]
+  },
+  {
+   "id": "1C12P",
+   "name": "Green Mountain",
+   "elevationM": 1780,
+   "coord": [
+    -122.92454,
+    50.79563
+   ]
+  },
+  {
+   "id": "1C14P",
+   "name": "Bralorne",
+   "elevationM": 1382,
+   "coord": [
+    -122.78882,
+    50.77519
+   ]
+  },
+  {
+   "id": "1C17P",
+   "name": "Mount Timothy",
+   "elevationM": 1630,
+   "coord": [
+    -121.25604,
+    51.90453
+   ]
+  },
+  {
+   "id": "1C18P",
+   "name": "Mission Ridge",
+   "elevationM": 1850,
+   "coord": [
+    -122.20769,
+    50.76256
+   ]
+  },
+  {
+   "id": "1C20P",
+   "name": "Boss Mountain Mine",
+   "elevationM": 1460,
+   "coord": [
+    -120.86727,
+    52.1069
+   ]
+  },
+  {
+   "id": "1C22AP",
+   "name": "Puntzi Mountain",
+   "elevationM": 920,
+   "coord": [
+    -124.15273,
+    52.109
+   ]
+  },
+  {
+   "id": "1C23P",
+   "name": "Penfold Creek",
+   "elevationM": 1740,
+   "coord": [
+    -120.56057,
+    52.74882
+   ]
+  },
+  {
+   "id": "1C29P",
+   "name": "Shovelnose Mountain",
+   "elevationM": 1460,
+   "coord": [
+    -120.86289,
+    49.85595
+   ]
+  },
+  {
+   "id": "1C32P",
+   "name": "Deadman River",
+   "elevationM": 1460,
+   "coord": [
+    -120.60969,
+    51.09851
+   ]
+  },
+  {
+   "id": "1C38P",
+   "name": "Downton Lake Upper",
+   "elevationM": 1829,
+   "coord": [
+    -123.18363,
+    50.85979
+   ]
+  },
+  {
+   "id": "1C40P",
+   "name": "North Tyaughton",
+   "elevationM": 1969,
+   "coord": [
+    -122.79375,
+    51.14753
+   ]
+  },
+  {
+   "id": "1C41P",
+   "name": "Yanks Peak",
+   "elevationM": 1670,
+   "coord": [
+    -121.35564,
+    52.83201
+   ]
+  },
+  {
+   "id": "1C43P",
+   "name": "Bridge Glacier Proglacial Lake",
+   "elevationM": 1505,
+   "coord": [
+    -123.48642,
+    50.83149
+   ]
+  },
+  {
+   "id": "1C44P",
+   "name": "Paradise Lake",
+   "elevationM": 1640,
+   "coord": [
+    -120.28228,
+    49.94864
+   ]
+  },
+  {
+   "id": "1C45P",
+   "name": "July Mountain",
+   "elevationM": 1860,
+   "coord": [
+    -121.08547,
+    49.70764
+   ]
+  },
+  {
+   "id": "1C47P",
+   "name": "Afton",
+   "elevationM": 693,
+   "coord": [
+    -120.4822,
+    50.6727
+   ]
+  },
+  {
+   "id": "1C48P",
+   "name": "Alexis Creek",
+   "elevationM": 791,
+   "coord": [
+    -123.2733,
+    52.0838
+   ]
+  },
+  {
+   "id": "1C49P",
+   "name": "Lillooet",
+   "elevationM": 408,
+   "coord": [
+    -121.8882,
+    50.672
+   ]
+  },
+  {
+   "id": "1C51P",
+   "name": "Darcy",
+   "elevationM": 334,
+   "coord": [
+    -122.4978,
+    50.5217
+   ]
+  },
+  {
+   "id": "1D06P",
+   "name": "Tenquille Lake",
+   "elevationM": 1680,
+   "coord": [
+    -122.92996,
+    50.53625
+   ]
+  },
+  {
+   "id": "1D08P",
+   "name": "Lamont Creek Upper",
+   "elevationM": 1208,
+   "coord": [
+    -122.31428,
+    49.58191
+   ]
+  },
+  {
+   "id": "1D09P",
+   "name": "Wahleach Lake",
+   "elevationM": 1480,
+   "coord": [
+    -121.57988,
+    49.23275
+   ]
+  },
+  {
+   "id": "1D16P",
+   "name": "Dickson Lake",
+   "elevationM": 1155,
+   "coord": [
+    -122.06965,
+    49.3167
+   ]
+  },
+  {
+   "id": "1D17P",
+   "name": "Chilliwack River",
+   "elevationM": 1620,
+   "coord": [
+    -121.7121,
+    49.0315
+   ]
+  },
+  {
+   "id": "1D18P",
+   "name": "Disappointment Lake",
+   "elevationM": 1050,
+   "coord": [
+    -122.75833,
+    49.555
+   ]
+  },
+  {
+   "id": "1D19P",
+   "name": "Spuzzum",
+   "elevationM": 1180,
+   "coord": [
+    -121.66084,
+    49.66083
+   ]
+  },
+  {
+   "id": "1D20P",
+   "name": "Ford Mountain",
+   "elevationM": 372,
+   "coord": [
+    -121.6376,
+    49.1039
+   ]
+  },
+  {
+   "id": "1E02P",
+   "name": "Mount Cook",
+   "elevationM": 1570,
+   "coord": [
+    -119.3227,
+    52.18214
+   ]
+  },
+  {
+   "id": "1E03AP",
+   "name": "Trophy Mountain",
+   "elevationM": 1880,
+   "coord": [
+    -119.94064,
+    51.80837
+   ]
+  },
+  {
+   "id": "1E08P",
+   "name": "Azure River",
+   "elevationM": 1640,
+   "coord": [
+    -119.72269,
+    52.59592
+   ]
+  },
+  {
+   "id": "1E10P",
+   "name": "Kostal Lake",
+   "elevationM": 1770,
+   "coord": [
+    -120.01694,
+    52.20333
+   ]
+  },
+  {
+   "id": "1E14P",
+   "name": "Cook Creek",
+   "elevationM": 1280,
+   "coord": [
+    -119.30389,
+    52.16778
+   ]
+  },
+  {
+   "id": "1E15P",
+   "name": "Clearwater Hub",
+   "elevationM": 440,
+   "coord": [
+    -120.0946,
+    51.6289
+   ]
+  },
+  {
+   "id": "1F03P",
+   "name": "Park Mountain",
+   "elevationM": 1890,
+   "coord": [
+    -118.61856,
+    50.44961
+   ]
+  },
+  {
+   "id": "1F04P",
+   "name": "Enderby",
+   "elevationM": 1950,
+   "coord": [
+    -118.9269,
+    50.65303
+   ]
+  },
+  {
+   "id": "1F06P",
+   "name": "Celista",
+   "elevationM": 1500,
+   "coord": [
+    -118.986,
+    51.40592
+   ]
+  },
+  {
+   "id": "1F07P",
+   "name": "Turtle",
+   "elevationM": 660,
+   "coord": [
+    -119.6307,
+    50.8036
+   ]
+  },
+  {
+   "id": "2A06P",
+   "name": "Mount Revelstoke",
+   "elevationM": 1850,
+   "coord": [
+    -118.1516,
+    51.03634
+   ]
+  },
+  {
+   "id": "2A18P",
+   "name": "Keystone Creek",
+   "elevationM": 1840,
+   "coord": [
+    -118.36066,
+    51.41129
+   ]
+  },
+  {
+   "id": "2A21P",
+   "name": "Molson Creek",
+   "elevationM": 1935,
+   "coord": [
+    -118.22583,
+    52.22056
+   ]
+  },
+  {
+   "id": "2A27P",
+   "name": "Downie Slide Lower",
+   "elevationM": 965,
+   "coord": [
+    -118.52987,
+    51.51198
+   ]
+  },
+  {
+   "id": "2A30P",
+   "name": "Colpitti Creek",
+   "elevationM": 2131,
+   "coord": [
+    -117.61086,
+    51.60772
+   ]
+  },
+  {
+   "id": "2A31P",
+   "name": "Caribou Creek",
+   "elevationM": 2201,
+   "coord": [
+    -117.22842,
+    51.10903
+   ]
+  },
+  {
+   "id": "2A32P",
+   "name": "Wildcat Creek",
+   "elevationM": 2122,
+   "coord": [
+    -116.62941,
+    51.6963
+   ]
+  },
+  {
+   "id": "2A33P",
+   "name": "Conrad Glacier",
+   "elevationM": 2599,
+   "coord": [
+    -116.93975,
+    50.81203
+   ]
+  },
+  {
+   "id": "2A34P",
+   "name": "Glacier NP Rogers Pass Lower",
+   "elevationM": 1182,
+   "coord": [
+    -117.50942,
+    51.27012
+   ]
+  },
+  {
+   "id": "2A35P",
+   "name": "Fred Laing Lower",
+   "elevationM": 577,
+   "coord": [
+    -118.58594,
+    52.05381
+   ]
+  },
+  {
+   "id": "2A36P",
+   "name": "Toby Hub",
+   "elevationM": 894,
+   "coord": [
+    -116.0553,
+    50.5128
+   ]
+  },
+  {
+   "id": "2B02AP",
+   "name": "Farron",
+   "elevationM": 1230,
+   "coord": [
+    -118.13016,
+    49.27017
+   ]
+  },
+  {
+   "id": "2B06P",
+   "name": "Barnes Creek",
+   "elevationM": 1620,
+   "coord": [
+    -118.35112,
+    50.06855
+   ]
+  },
+  {
+   "id": "2B08P",
+   "name": "St. Leon Creek",
+   "elevationM": 1800,
+   "coord": [
+    -117.70121,
+    50.43417
+   ]
+  },
+  {
+   "id": "2B10P",
+   "name": "Fauquier Water Treatment Plant",
+   "elevationM": 519,
+   "coord": [
+    -118.07423,
+    49.86418
+   ]
+  },
+  {
+   "id": "2C09Q",
+   "name": "Morrissey Ridge",
+   "elevationM": 1860,
+   "coord": [
+    -114.975,
+    49.44722
+   ]
+  },
+  {
+   "id": "2C10P",
+   "name": "Moyie Mountain",
+   "elevationM": 1835,
+   "coord": [
+    -115.7739,
+    49.2515
+   ]
+  },
+  {
+   "id": "2C14P",
+   "name": "Floe Lake",
+   "elevationM": 2090,
+   "coord": [
+    -116.13712,
+    51.05992
+   ]
+  },
+  {
+   "id": "2C17AP",
+   "name": "Thunder Creek",
+   "elevationM": 1599,
+   "coord": [
+    -115.26709,
+    50.16083
+   ]
+  },
+  {
+   "id": "2C21P",
+   "name": "Fernie",
+   "elevationM": 988,
+   "coord": [
+    -115.07261,
+    49.48825
+   ]
+  },
+  {
+   "id": "2C23P",
+   "name": "Flathead 2",
+   "elevationM": 1317,
+   "coord": [
+    -114.5373,
+    49.0791
+   ]
+  },
+  {
+   "id": "2C24P",
+   "name": "Marion",
+   "elevationM": 1300,
+   "coord": [
+    -116.3638,
+    51.0422
+   ]
+  },
+  {
+   "id": "2D05P",
+   "name": "Gray Creek Lower",
+   "elevationM": 1650,
+   "coord": [
+    -116.6788,
+    49.61142
+   ]
+  },
+  {
+   "id": "2D07AP",
+   "name": "Duncan Lake Dam 2",
+   "elevationM": 559,
+   "coord": [
+    -116.97134,
+    50.23872
+   ]
+  },
+  {
+   "id": "2D08P",
+   "name": "East Creek",
+   "elevationM": 2030,
+   "coord": [
+    -116.92973,
+    50.6396
+   ]
+  },
+  {
+   "id": "2D10P",
+   "name": "Gray Creek Upper",
+   "elevationM": 1930,
+   "coord": [
+    -116.6589,
+    49.61656
+   ]
+  },
+  {
+   "id": "2D14P",
+   "name": "Redfish Creek",
+   "elevationM": 2100,
+   "coord": [
+    -117.0865,
+    49.69008
+   ]
+  },
+  {
+   "id": "2D15P",
+   "name": "Kaslo Airport",
+   "elevationM": 717,
+   "coord": [
+    -116.92828,
+    49.90375
+   ]
+  },
+  {
+   "id": "2D16P",
+   "name": "New Denver East",
+   "elevationM": 653,
+   "coord": [
+    -117.35837,
+    49.99666
+   ]
+  },
+  {
+   "id": "2E07P",
+   "name": "Grano Creek",
+   "elevationM": 1870,
+   "coord": [
+    -118.6773,
+    49.55197
+   ]
+  },
+  {
+   "id": "2E08P",
+   "name": "Beaverdell",
+   "elevationM": 807,
+   "coord": [
+    -119.0886,
+    49.4564
+   ]
+  },
+  {
+   "id": "2F01AP",
+   "name": "Trout Creek West",
+   "elevationM": 1420,
+   "coord": [
+    -120.1891,
+    49.74017
+   ]
+  },
+  {
+   "id": "2F03AP",
+   "name": "McCulloch",
+   "elevationM": 1245,
+   "coord": [
+    -119.12403,
+    49.76731
+   ]
+  },
+  {
+   "id": "2F05P",
+   "name": "Mission Creek",
+   "elevationM": 1780,
+   "coord": [
+    -118.9497,
+    49.94467
+   ]
+  },
+  {
+   "id": "2F08P",
+   "name": "Greyback Reservoir",
+   "elevationM": 1550,
+   "coord": [
+    -119.42268,
+    49.61634
+   ]
+  },
+  {
+   "id": "2F09P",
+   "name": "Whiterocks Mountain",
+   "elevationM": 1800,
+   "coord": [
+    -119.7461,
+    50.01669
+   ]
+  },
+  {
+   "id": "2F10P",
+   "name": "Silver Star Mountain",
+   "elevationM": 1840,
+   "coord": [
+    -119.06211,
+    50.37136
+   ]
+  },
+  {
+   "id": "2F18P",
+   "name": "Brenda Mine",
+   "elevationM": 1460,
+   "coord": [
+    -119.98211,
+    49.86236
+   ]
+  },
+  {
+   "id": "2F19P",
+   "name": "Oyama Lake",
+   "elevationM": 1360,
+   "coord": [
+    -119.279,
+    50.11633
+   ]
+  },
+  {
+   "id": "2F26P",
+   "name": "Ellis Creek",
+   "elevationM": 1540,
+   "coord": [
+    -119.38332,
+    49.4127
+   ]
+  },
+  {
+   "id": "2G03P",
+   "name": "Blackwall Peak",
+   "elevationM": 1940,
+   "coord": [
+    -120.7725,
+    49.09414
+   ]
+  },
+  {
+   "id": "2G06P",
+   "name": "Hamilton Hill",
+   "elevationM": 1480,
+   "coord": [
+    -120.79439,
+    49.49914
+   ]
+  },
+  {
+   "id": "3A09P",
+   "name": "Palisade Lake",
+   "elevationM": 900,
+   "coord": [
+    -123.03194,
+    49.45444
+   ]
+  },
+  {
+   "id": "3A19P",
+   "name": "Orchid Lake",
+   "elevationM": 1180,
+   "coord": [
+    -123.05083,
+    49.53583
+   ]
+  },
+  {
+   "id": "3A20P",
+   "name": "Callaghan Creek",
+   "elevationM": 1017,
+   "coord": [
+    -123.10289,
+    50.13706
+   ]
+  },
+  {
+   "id": "3A22P",
+   "name": "Nostetuko River",
+   "elevationM": 1500,
+   "coord": [
+    -124.45958,
+    51.24325
+   ]
+  },
+  {
+   "id": "3A24P",
+   "name": "Mosley Creek Upper",
+   "elevationM": 1650,
+   "coord": [
+    -124.6218,
+    51.77617
+   ]
+  },
+  {
+   "id": "3A25P",
+   "name": "Squamish River Upper",
+   "elevationM": 1360,
+   "coord": [
+    -123.4361,
+    50.1543
+   ]
+  },
+  {
+   "id": "3A28P",
+   "name": "Tetrahedron",
+   "elevationM": 1420,
+   "coord": [
+    -123.60499,
+    49.59785
+   ]
+  },
+  {
+   "id": "3A29P",
+   "name": "Loch Lomand",
+   "elevationM": 1070,
+   "coord": [
+    -123.0444,
+    49.592
+   ]
+  },
+  {
+   "id": "3B17P",
+   "name": "Wolf River Upper",
+   "elevationM": 1490,
+   "coord": [
+    -125.67925,
+    49.70414
+   ]
+  },
+  {
+   "id": "3B23P",
+   "name": "Jump Creek",
+   "elevationM": 1160,
+   "coord": [
+    -124.27618,
+    48.96951
+   ]
+  },
+  {
+   "id": "3B24P",
+   "name": "Heather Mountain Upper",
+   "elevationM": 1190,
+   "coord": [
+    -124.45211,
+    48.94388
+   ]
+  },
+  {
+   "id": "3B26P",
+   "name": "Mount Arrowsmith",
+   "elevationM": 1465,
+   "coord": [
+    -124.56778,
+    49.20738
+   ]
+  },
+  {
+   "id": "3B27P",
+   "name": "Cobble Hill",
+   "elevationM": 85,
+   "coord": [
+    -123.59287,
+    48.69899
+   ]
+  },
+  {
+   "id": "3B28P",
+   "name": "Chris Creek",
+   "elevationM": 560,
+   "coord": [
+    -123.84056,
+    48.58028
+   ]
+  },
+  {
+   "id": "3B29P",
+   "name": "Martins Gulch",
+   "elevationM": 512,
+   "coord": [
+    -123.76444,
+    48.51611
+   ]
+  },
+  {
+   "id": "3B30P",
+   "name": "North Basin",
+   "elevationM": 281,
+   "coord": [
+    -123.70681,
+    48.57222
+   ]
+  },
+  {
+   "id": "3B31P",
+   "name": "Survey Mountain",
+   "elevationM": 940,
+   "coord": [
+    -123.79917,
+    48.55917
+   ]
+  },
+  {
+   "id": "3B32P",
+   "name": "Saltspring 2",
+   "elevationM": 15,
+   "coord": [
+    -123.4745,
+    48.7729
+   ]
+  },
+  {
+   "id": "3B33P",
+   "name": "TS Artlish",
+   "elevationM": 120,
+   "coord": [
+    -126.9282,
+    50.1324
+   ]
+  },
+  {
+   "id": "3B34P",
+   "name": "Woss Camp",
+   "elevationM": 151,
+   "coord": [
+    -126.6071,
+    50.2132
+   ]
+  },
+  {
+   "id": "3C08P",
+   "name": "Burnt Bridge Creek",
+   "elevationM": 1330,
+   "coord": [
+    -126.24783,
+    52.48089
+   ]
+  },
+  {
+   "id": "3C09P",
+   "name": "Anahim Lake",
+   "elevationM": 1097,
+   "coord": [
+    -125.307,
+    52.4606
+   ]
+  },
+  {
+   "id": "3C10P",
+   "name": "Hagensborg 2",
+   "elevationM": 47,
+   "coord": [
+    -126.5897,
+    52.3873
+   ]
+  },
+  {
+   "id": "3C11P",
+   "name": "Kitpark",
+   "elevationM": null,
+   "coord": [
+    -128.5759,
+    54.1696
+   ]
+  },
+  {
+   "id": "4A02P",
+   "name": "Pine Pass",
+   "elevationM": 1400,
+   "coord": [
+    -122.63733,
+    55.353
+   ]
+  },
+  {
+   "id": "4A03P",
+   "name": "Ware Upper",
+   "elevationM": 1565,
+   "coord": [
+    -125.70047,
+    57.39618
+   ]
+  },
+  {
+   "id": "4A04P",
+   "name": "Ware Lower",
+   "elevationM": 971,
+   "coord": [
+    -125.67734,
+    57.40756
+   ]
+  },
+  {
+   "id": "4A09P",
+   "name": "Pulpit Lake",
+   "elevationM": 1311,
+   "coord": [
+    -126.74831,
+    57.54858
+   ]
+  },
+  {
+   "id": "4A10P",
+   "name": "Fredrickson Lake",
+   "elevationM": 1326,
+   "coord": [
+    -126.52072,
+    56.94846
+   ]
+  },
+  {
+   "id": "4A12P",
+   "name": "Tsaydaychi Lake",
+   "elevationM": null,
+   "coord": [
+    -124.763,
+    55.41635
+   ]
+  },
+  {
+   "id": "4A13P",
+   "name": "Philip Lake",
+   "elevationM": 1028,
+   "coord": [
+    -123.89793,
+    55.1238
+   ]
+  },
+  {
+   "id": "4A18P",
+   "name": "Mount Sheba",
+   "elevationM": 1490,
+   "coord": [
+    -121.80417,
+    54.52667
+   ]
+  },
+  {
+   "id": "4A20P",
+   "name": "Monkman Creek",
+   "elevationM": 1570,
+   "coord": [
+    -121.2317,
+    54.72528
+   ]
+  },
+  {
+   "id": "4A27P",
+   "name": "Kwadacha North",
+   "elevationM": 1554,
+   "coord": [
+    -125.07317,
+    57.62333
+   ]
+  },
+  {
+   "id": "4A30P",
+   "name": "Aiken Lake",
+   "elevationM": 1050,
+   "coord": [
+    -125.7417,
+    56.43686
+   ]
+  },
+  {
+   "id": "4A31P",
+   "name": "Crying Girl Prairie",
+   "elevationM": 1358,
+   "coord": [
+    -122.89283,
+    56.38586
+   ]
+  },
+  {
+   "id": "4A33P",
+   "name": "Muskwa-Kechika",
+   "elevationM": 1196,
+   "coord": [
+    -123.10639,
+    56.78139
+   ]
+  },
+  {
+   "id": "4A34P",
+   "name": "Dowling Creek",
+   "elevationM": 1456,
+   "coord": [
+    -122.43625,
+    55.82508
+   ]
+  },
+  {
+   "id": "4A35P",
+   "name": "Germansen Landing",
+   "elevationM": 766,
+   "coord": [
+    -124.70144,
+    55.78553
+   ]
+  },
+  {
+   "id": "4A36P",
+   "name": "Parsnip Upper",
+   "elevationM": 790,
+   "coord": [
+    -122.13758,
+    54.60556
+   ]
+  },
+  {
+   "id": "4A37P",
+   "name": "McQue Terrace",
+   "elevationM": 1200,
+   "coord": [
+    -123.40417,
+    56.9815
+   ]
+  },
+  {
+   "id": "4A38P",
+   "name": "Horn Creek",
+   "elevationM": 1450,
+   "coord": [
+    -123.606,
+    56.73477
+   ]
+  },
+  {
+   "id": "4A39P",
+   "name": "Chowade Upper",
+   "elevationM": 1480,
+   "coord": [
+    -122.77887,
+    56.63683
+   ]
+  },
+  {
+   "id": "4A40P",
+   "name": "Crocker Creek",
+   "elevationM": 995,
+   "coord": [
+    -122.18292,
+    54.93481
+   ]
+  },
+  {
+   "id": "4A45P",
+   "name": "Red Crag",
+   "elevationM": 1614,
+   "coord": [
+    -127.50208,
+    57.16849
+   ]
+  },
+  {
+   "id": "4A46P",
+   "name": "Noel",
+   "elevationM": 977,
+   "coord": [
+    -120.485,
+    55.2956
+   ]
+  },
+  {
+   "id": "4A47P",
+   "name": "Sawtooth",
+   "elevationM": 996,
+   "coord": [
+    -125.3484,
+    55.3144
+   ]
+  },
+  {
+   "id": "4A48P",
+   "name": "Tumbler Hub",
+   "elevationM": 932,
+   "coord": [
+    -120.934,
+    55.0274
+   ]
+  },
+  {
+   "id": "4A49P",
+   "name": "Alexander Creek",
+   "elevationM": 600,
+   "coord": [
+    -121.80437,
+    56.52838
+   ]
+  },
+  {
+   "id": "4A50P",
+   "name": "Stewart Creek",
+   "elevationM": 785,
+   "coord": [
+    -121.06976,
+    55.94149
+   ]
+  },
+  {
+   "id": "4B02P",
+   "name": "Johanson Lake",
+   "elevationM": 1467,
+   "coord": [
+    -126.19401,
+    56.60542
+   ]
+  },
+  {
+   "id": "4B15P",
+   "name": "Lu Lake",
+   "elevationM": 1300,
+   "coord": [
+    -126.3041,
+    54.19683
+   ]
+  },
+  {
+   "id": "4B16P",
+   "name": "Shedin Creek",
+   "elevationM": 1480,
+   "coord": [
+    -127.69842,
+    55.86165
+   ]
+  },
+  {
+   "id": "4B17P",
+   "name": "Tsai Creek",
+   "elevationM": 1360,
+   "coord": [
+    -127.67427,
+    54.64591
+   ]
+  },
+  {
+   "id": "4B18P",
+   "name": "Cedar-Kiteen",
+   "elevationM": 885,
+   "coord": [
+    -128.71103,
+    55.15203
+   ]
+  },
+  {
+   "id": "4B19P",
+   "name": "Upper Skeena",
+   "elevationM": 1537,
+   "coord": [
+    -127.657,
+    56.538
+   ]
+  },
+  {
+   "id": "4B20P",
+   "name": "Cedarvale",
+   "elevationM": 174,
+   "coord": [
+    -128.3115,
+    55.0301
+   ]
+  },
+  {
+   "id": "4C01P",
+   "name": "Sikanni Lake",
+   "elevationM": 1387,
+   "coord": [
+    -124.13198,
+    57.26376
+   ]
+  },
+  {
+   "id": "4C09P",
+   "name": "Deadwood River",
+   "elevationM": 1250,
+   "coord": [
+    -128.31979,
+    59.25745
+   ]
+  },
+  {
+   "id": "4D10P",
+   "name": "Tumeka Creek",
+   "elevationM": 1220,
+   "coord": [
+    -129.70667,
+    57.23883
+   ]
+  },
+  {
+   "id": "4D11P",
+   "name": "Kinaskan Lake",
+   "elevationM": 1020,
+   "coord": [
+    -130.26274,
+    57.57869
+   ]
+  },
+  {
+   "id": "4D14P",
+   "name": "Wade Lake",
+   "elevationM": 1430,
+   "coord": [
+    -128.91216,
+    58.18419
+   ]
+  },
+  {
+   "id": "4D16P",
+   "name": "Forrest Kerr Mid Elevation Snow",
+   "elevationM": 1192,
+   "coord": [
+    -130.69111,
+    56.75333
+   ]
+  },
+  {
+   "id": "4D17P",
+   "name": "Forrest Kerr High Elevation Snow",
+   "elevationM": 1622,
+   "coord": [
+    -130.74639,
+    56.75889
+   ]
+  },
+  {
+   "id": "4D18P",
+   "name": "Bob Quinn Lake",
+   "elevationM": 605,
+   "coord": [
+    -130.251,
+    56.9809
+   ]
+  },
+  {
+   "id": "4D19P",
+   "name": "Dease Lake FS",
+   "elevationM": 797,
+   "coord": [
+    -130.0187,
+    58.4258
+   ]
+  },
+  {
+   "id": "4D20P",
+   "name": "Iskut",
+   "elevationM": 857,
+   "coord": [
+    -130.0181,
+    57.8617
+   ]
+  },
+  {
+   "id": "4D21P",
+   "name": "Telegraph Creek",
+   "elevationM": 382,
+   "coord": [
+    -131.1711,
+    57.9141
+   ]
+  },
+  {
+   "id": "4E01P",
+   "name": "Log Cabin",
+   "elevationM": 890,
+   "coord": [
+    -134.96561,
+    59.76404
+   ]
+  },
+  {
+   "id": "4E04P",
+   "name": "Atlin",
+   "elevationM": 719,
+   "coord": [
+    -133.6643,
+    59.5845
+   ]
+  }
+ ]
+}

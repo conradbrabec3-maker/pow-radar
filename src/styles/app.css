@@ -961,3 +961,323 @@ h3 {
   color: var(--text-strong);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
+
+/* Avalanche danger + observed snow (Phase 4) */
+.danger-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.danger-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.danger-chip {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.conditions__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.conditions__note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.conditions__note svg {
+  vertical-align: -2px;
+}
+
+.conditions__empty {
+  padding: 10px 0 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.observed__row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.observed__value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.observed__change {
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* ---------- Topo view (Phase 4, §5.3) ---------- */
+.layout {
+  position: relative;
+}
+
+.topo {
+  position: absolute;
+  inset: 16px 24px 24px;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-lg, 18px);
+  background: var(--bg, #0b1220);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.topo__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topo__title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.topo__subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.topo__pills {
+  margin-left: auto;
+}
+
+.topo__map-shell {
+  position: relative;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.topo__map {
+  position: absolute;
+  inset: 0;
+}
+
+.topo__legend {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 18, 32, 0.88);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.topo__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topo__legend i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.topo__legend i[style*="#111827"] {
+  outline: 1px solid #94a3b8;
+}
+
+.topo__legend .topo__legend-lift {
+  height: 0;
+  border-top: 2px dashed;
+  border-radius: 0;
+}
+
+.topo__foot {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 12px;
+}
+
+.topo__stat .stat-big {
+  color: var(--text-strong);
+}
+
+.topo__run {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 88px;
+}
+
+.topo__hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.topo__hint strong {
+  color: var(--text-strong);
+}
+
+.topo__run-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topo__run-chip {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.topo__run-name {
+  font-size: 15px;
+  color: var(--text-strong);
+}
+
+.topo__stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.topo__stats dt {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.topo__stats dd {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+/* Powder alerts + accuracy (Phase 4) */
+.map-column {
+  position: relative;
+}
+
+.powder-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #7c3aed, #a855f7);
+  box-shadow: 0 10px 28px rgba(124, 58, 237, 0.45);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.powder-banner__more {
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.alert-card__row select {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font: inherit;
+}
+
+.accuracy {
+  width: 520px;
+}
+
+.accuracy__table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.accuracy__table th {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.accuracy__table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+
+.accuracy__blend td {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.sidebar__link {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}

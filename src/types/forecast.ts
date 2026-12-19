@@ -79,6 +79,9 @@ export interface ResortForecast {
   next5dCm: number;
   baseDepthCm: number | null;
   summitTempC: number | null;
+  /** Unrounded next-24 h blend (cm) and each model's own total, for the verification log (§6.7). */
+  next24hExactCm?: number;
+  next24hModelCm?: Record<string, number | null>;
   daily: DailySummary[];
   summitHourly?: HourlyPoint[];
   baseHourly?: HourlyPoint[];

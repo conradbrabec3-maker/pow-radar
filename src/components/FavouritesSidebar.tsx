@@ -9,11 +9,12 @@ interface Props {
   onSelect: (id: string) => void;
   onToggleFavourite: (id: string) => void;
   onAddResort: () => void;
+  onOpenAccuracy: () => void;
 }
 
 type SortMode = "snow" | "name";
 
-export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect, onToggleFavourite, onAddResort }: Props) {
+export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect, onToggleFavourite, onAddResort, onOpenAccuracy }: Props) {
   const [sort, setSort] = useState<SortMode>("snow");
 
   const rows = useMemo(() => {
@@ -69,6 +70,9 @@ export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect,
       </button>
 
       <p className="sidebar__note">Next-24 h snow at each summit, from the 7-model blend.</p>
+      <button type="button" className="sidebar__link" onClick={onOpenAccuracy}>
+        Forecast accuracy →
+      </button>
     </aside>
   );
 }

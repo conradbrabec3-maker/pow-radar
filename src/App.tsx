@@ -6,11 +6,21 @@ import { MapView } from "./components/MapView";
 import { TimeSlider } from "./components/TimeSlider";
 import { ResortPanel } from "./components/ResortPanel";
 import { ModelBreakdown } from "./components/ModelBreakdown";
+import { TopoView } from "./components/TopoView";
+import { AccuracyView, PowderBanner } from "./components/AlertsUi";
+import { usePowderAlerts, useVerificationLog } from "./alerts/hooks";
+import { thresholdFor } from "./alerts/powder";
 import { useForecasts } from "./blend/useForecasts";
 import { installExternalLinkHandler } from "./lib/externalLinks";
 import { formatOffset } from "./radar/geomet";
 import { useRadar } from "./radar/useRadar";
-import type { RadarLegendInfo } from "./components/MapLegend";
+import type { ForecastLegendInfo, RadarLegendInfo } from "./components/MapLegend";
+import type { ForecastLayerParams } from "./map/forecastLayer";
+import { GRID_MIN_ZOOM } from "./grid/protocol";
+import { gridStatus, onGridStatus, type GridStatus } from "./grid/gridStore";
+import { useAswsDepth, useAvalanche } from "./obs/hooks";
+import { latestObservation, STATIONS } from "./obs/asws";
+import type { FeatureCollection, Point } from "geojson";
 import type { MapLayerId, Resort, ResortForecast } from "./types/forecast";
 
 const RESORTS = resortSeed.resorts as Resort[];
@@ -20,9 +30,24 @@ const DEFAULT_ID = resortSeed.defaultResortId;
 const FAV_KEY = "powradar.favourites.v1";
 const INITIAL_FAVS = ["revelstoke", "lake-louise", "kicking-horse", "whistler-blackcomb", "fernie"];
 
-/** Forecast-layer slider steps (hours). Phase 4 wires real forecast hours to these. */
+/** Forecast-layer slider steps (hours ahead): temperature / snow depth at that time. */
 const FORECAST_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72];
 const FORECAST_LABELS = FORECAST_STEPS.map((h) => (h === 0 ? "Now" : `+${h}h`));
+/** Snowfall slider: accumulation over the next N hours (§5.2: next 24/48/72 h selectable). */
+const SNOWFALL_STEPS = [6, 12, 24, 36, 48, 72];
+const SNOWFALL_LABELS = SNOWFALL_STEPS.map((h) => `next ${h} h`);
+const SNOWFALL_DEFAULT = SNOWFALL_STEPS.indexOf(24);
+const HOUR = 3_600_000;
+
+function dayClock(t: number): string {
+  return new Date(t).toLocaleString("en-CA", { weekday: "short", hour: "numeric", timeZone: DISPLAY_TZ });
+}
+
+function useGridStatus(): GridStatus {
+  const [s, set] = useState(gridStatus);
+  useEffect(() => onGridStatus(set), []);
+  return s;
+}
 
 /** Rough bounds of the GeoMet North American radar composite. Outside it we use RainViewer. */
 function inGeometCoverage([lon, lat]: [number, number]): boolean {
@@ -67,6 +92,7 @@ export default function App() {
 
   // ---- Radar (Phase 2) ----
   const [viewCenter, setViewCenter] = useState<[number, number]>([-118, 51]);
+  const [viewZoom, setViewZoom] = useState(6);
   const radarActive = activeLayer === "radar";
   const radar = useRadar(radarActive, !inGeometCoverage(viewCenter));
   const [radarIndex, setRadarIndex] = useState(0);
@@ -110,14 +136,73 @@ export default function App() {
     note: radar.note,
   };
 
-  // ---- Forecast layers: the slider works, layers arrive in Phase 4 ----
+  // ---- Forecast layers (Phase 4): blended model grid, downscaled to the terrain ----
   const [forecastIndex, setForecastIndex] = useState(0);
+  const [snowfallIndex, setSnowfallIndex] = useState(SNOWFALL_DEFAULT);
   const [forecastPlaying, setForecastPlaying] = useState(false);
+  const isSnowfall = activeLayer === "snowfall";
+  const steps = isSnowfall ? SNOWFALL_STEPS : FORECAST_STEPS;
+  const stepIndex = isSnowfall ? snowfallIndex : forecastIndex;
+  const setStepIndex = isSnowfall ? setSnowfallIndex : setForecastIndex;
   useEffect(() => {
     if (!forecastPlaying || radarActive) return;
-    const t = setInterval(() => setForecastIndex((i) => (i + 1) % FORECAST_STEPS.length), 700);
+    // Slow enough for freshly requested tiles to draw.
+    const t = setInterval(() => setStepIndex((i) => (i + 1) % steps.length), 1400);
     return () => clearInterval(t);
-  }, [forecastPlaying, radarActive]);
+  }, [forecastPlaying, radarActive, steps.length, setStepIndex]);
+
+  // Hour-aligned "now" so tiles stay cacheable; ticks over each hour.
+  const [nowHour, setNowHour] = useState(() => Math.floor(Date.now() / HOUR) * HOUR);
+  useEffect(() => {
+    const t = setInterval(() => setNowHour(Math.floor(Date.now() / HOUR) * HOUR), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const forecastParams: ForecastLayerParams | null = radarActive
+    ? null
+    : isSnowfall
+      ? { layer: "snowfall", from: nowHour, to: nowHour + SNOWFALL_STEPS[snowfallIndex] * HOUR }
+      : { layer: activeLayer as "temperature" | "snowDepth", at: nowHour + FORECAST_STEPS[forecastIndex] * HOUR };
+  const grid = useGridStatus();
+
+  // ---- Observations (Phase 4) ----
+  const asws = useAswsDepth(true);
+  const stationDots = useMemo<FeatureCollection<Point> | null>(() => {
+    if (!asws.table) return null;
+    return {
+      type: "FeatureCollection",
+      features: STATIONS.flatMap((st) => {
+        const o = latestObservation(asws.table!, st);
+        return o
+          ? [
+              {
+                type: "Feature" as const,
+                geometry: { type: "Point" as const, coordinates: st.coord },
+                properties: { id: st.id, name: st.name, elevationM: st.elevationM, depthCm: Math.round(o.value) },
+              },
+            ]
+          : [];
+      }),
+    };
+  }, [asws.table]);
+  const forecastLegend: ForecastLegendInfo = {
+    caption: isSnowfall
+      ? SNOWFALL_LABELS[snowfallIndex]
+      : FORECAST_STEPS[forecastIndex] === 0
+        ? "now"
+        : dayClock(nowHour + FORECAST_STEPS[forecastIndex] * HOUR),
+    status:
+      viewZoom < GRID_MIN_ZOOM
+        ? "Zoom in to see the forecast"
+        : grid.loading > 0
+          ? "Loading model grid…"
+          : grid.failed > 0 && grid.loaded === 0
+            ? "Forecast grid unavailable. Retrying when you move the map."
+            : `${ago(grid.fetchedAt) ?? ""}${grid.stale ? " · offline" : ""}`,
+    note:
+      activeLayer === "snowDepth" && stationDots
+        ? `Dots: observed depth at ${stationDots.features.length} BC snow stations`
+        : null,
+  };
 
   useEffect(() => installExternalLinkHandler(), []);
   useEffect(() => localStorage.setItem(FAV_KEY, JSON.stringify(favouriteIds)), [favouriteIds]);
@@ -141,9 +226,14 @@ export default function App() {
     [forecastEntries],
   );
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [topoOpen, setTopoOpen] = useState(false);
+  const [accuracyOpen, setAccuracyOpen] = useState(false);
 
   const favourites = useMemo(() => RESORTS.filter((r) => favouriteIds.includes(r.id)), [favouriteIds]);
   const selected = RESORTS.find((r) => r.id === selectedId) ?? RESORTS[0];
+  const avalanche = useAvalanche(selected);
+  const alerts = usePowderAlerts(favourites, forecasts);
+  const verificationLog = useVerificationLog(favourites, forecasts, asws.table);
 
   const toggleFavourite = useCallback((id: string) => {
     setFavouriteIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -171,8 +261,10 @@ export default function App() {
           onSelect={selectAndFly}
           onToggleFavourite={toggleFavourite}
           onAddResort={() => searchRef.current?.focus()}
+          onOpenAccuracy={() => setAccuracyOpen(true)}
         />
         <div className="map-column">
+          <PowderBanner active={alerts.active} resorts={RESORTS} onSelect={selectAndFly} />
           <MapView
             resorts={RESORTS}
             favouriteIds={favouriteIds}
@@ -182,7 +274,13 @@ export default function App() {
             onSelectResort={setSelectedId}
             radar={{ frames: radar.frames, index: radarIndex, source: radar.source, legend: radarLegend }}
             radarReadyRef={radarReadyRef}
-            onViewChange={(center) => setViewCenter(center)}
+            onViewChange={(center, zoom) => {
+              setViewCenter(center);
+              setViewZoom(zoom);
+            }}
+            forecast={forecastParams}
+            stations={activeLayer === "snowDepth" ? stationDots : null}
+            forecastLegend={forecastLegend}
           />
           {radarActive ? (
             <TimeSlider
@@ -201,10 +299,10 @@ export default function App() {
             />
           ) : (
             <TimeSlider
-              prefix="Forecast"
-              labels={FORECAST_LABELS}
-              index={forecastIndex}
-              onIndexChange={setForecastIndex}
+              prefix={isSnowfall ? "Snowfall" : "Forecast"}
+              labels={isSnowfall ? SNOWFALL_LABELS : FORECAST_LABELS}
+              index={stepIndex}
+              onIndexChange={setStepIndex}
               playing={forecastPlaying}
               onPlayingChange={setForecastPlaying}
             />
@@ -220,16 +318,33 @@ export default function App() {
               : null
           }
           onOpenDay={setOpenDay}
+          avalanche={avalanche}
+          alertThreshold={thresholdFor(alerts.state, selected.id)}
+          onAlertThreshold={(cm) => alerts.setThreshold(selected.id, cm)}
+          aswsTable={asws.table}
           isFavourite={favouriteIds.includes(selected.id)}
           onToggleFavourite={() => toggleFavourite(selected.id)}
-          onOpenTopo={() => setNotice("The topo map view arrives in Phase 4.")}
+          onOpenTopo={() => setTopoOpen(true)}
         />
+        {topoOpen && <TopoView
+            resort={selected}
+            next24hCm={forecasts[selected.id]?.next24hCm ?? null}
+            onClose={() => setTopoOpen(false)}
+          />}
       </main>
       {openDay && forecasts[selected.id]?.daily.find((d) => d.date === openDay) && (
         <ModelBreakdown
           resort={selected}
           day={forecasts[selected.id].daily.find((d) => d.date === openDay)!}
           onClose={() => setOpenDay(null)}
+        />
+      )}
+      {accuracyOpen && (
+        <AccuracyView
+          log={verificationLog}
+          resorts={favourites.length ? favourites : RESORTS}
+          initialId={favouriteIds.includes(selected.id) ? selected.id : (favourites[0]?.id ?? selected.id)}
+          onClose={() => setAccuracyOpen(false)}
         />
       )}
       {notice && (

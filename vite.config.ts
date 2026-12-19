@@ -24,6 +24,16 @@ export default defineConfig(() => ({
           port: 1421,
         }
       : undefined,
+    // Browser-only dev preview: hosts without CORS headers are proxied here. The desktop app never
+    // uses this (its requests go through Rust, §2).
+    proxy: {
+      "/__proxy/env-gov-bc": {
+        target: "https://www.env.gov.bc.ca",
+        changeOrigin: true,
+        rewrite: (p: string) => p.replace(/^\/__proxy\/env-gov-bc/, ""),
+        headers: { "User-Agent": "PowRadar/0.1 (personal use)" },
+      },
+    },
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],

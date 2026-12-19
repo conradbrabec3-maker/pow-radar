@@ -118,14 +118,22 @@ fn write_cache(path: &Path, entry: &FetchResult) -> Result<(), FetchError> {
     fs::rename(&tmp, path).map_err(|e| FetchError::Cache(e.to_string()))
 }
 
-pub async fn fetch_text_cached(cache_dir: PathBuf, url: &str, ttl_secs: u64) -> Result<FetchResult, FetchError> {
+pub async fn fetch_text_cached(
+    cache_dir: PathBuf,
+    url: &str,
+    ttl_secs: u64,
+) -> Result<FetchResult, FetchError> {
     check_url(url)?;
     let path = cache_dir.join("http").join(cache_key(url));
     let cached = read_cache(&path);
 
     if let Some(c) = &cached {
         if now_ms().saturating_sub(c.fetched_at) < ttl_secs * 1000 {
-            return Ok(FetchResult { from_cache: true, stale: false, ..c.clone() });
+            return Ok(FetchResult {
+                from_cache: true,
+                stale: false,
+                ..c.clone()
+            });
         }
     }
 
@@ -138,19 +146,30 @@ pub async fn fetch_text_cached(cache_dir: PathBuf, url: &str, ttl_secs: u64) -> 
         if !resp.status().is_success() {
             return Err(FetchError::Status(resp.status().as_u16()));
         }
-        resp.text().await.map_err(|e| FetchError::Network(e.to_string()))
+        resp.text()
+            .await
+            .map_err(|e| FetchError::Network(e.to_string()))
     }
     .await;
 
     match network {
         Ok(body) => {
-            let entry = FetchResult { body, fetched_at: now_ms(), from_cache: false, stale: false };
+            let entry = FetchResult {
+                body,
+                fetched_at: now_ms(),
+                from_cache: false,
+                stale: false,
+            };
             // A cache write failure shouldn't hide fresh data from the UI.
             let _ = write_cache(&path, &entry);
             Ok(entry)
         }
         Err(err) => match cached {
-            Some(c) => Ok(FetchResult { from_cache: true, stale: true, ..c }),
+            Some(c) => Ok(FetchResult {
+                from_cache: true,
+                stale: true,
+                ..c
+            }),
             None => Err(err),
         },
     }
@@ -158,7 +177,11 @@ pub async fn fetch_text_cached(cache_dir: PathBuf, url: &str, ttl_secs: u64) -> 
 
 /// `invoke("fetch_text", { url, ttlSecs })` from the UI.
 #[tauri::command]
-pub async fn fetch_text<R: Runtime>(app: AppHandle<R>, url: String, ttl_secs: u64) -> Result<FetchResult, FetchError> {
+pub async fn fetch_text<R: Runtime>(
+    app: AppHandle<R>,
+    url: String,
+    ttl_secs: u64,
+) -> Result<FetchResult, FetchError> {
     let dir = app
         .path()
         .app_cache_dir()
@@ -194,17 +217,27 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("powradar-stale-{}", now_ms()));
         let url = "https://api.open-meteo.com/v1/__powradar_missing_endpoint__";
         let path = dir.join("http").join(cache_key(url));
-        let old = FetchResult { body: "yesterday".into(), fetched_at: 1, from_cache: false, stale: false };
+        let old = FetchResult {
+            body: "yesterday".into(),
+            fetched_at: 1,
+            from_cache: false,
+            stale: false,
+        };
         write_cache(&path, &old).unwrap();
 
         let rt = tokio_runtime();
-        let got = rt.block_on(fetch_text_cached(dir.clone(), url, 60)).unwrap();
+        let got = rt
+            .block_on(fetch_text_cached(dir.clone(), url, 60))
+            .unwrap();
         assert_eq!(got.body, "yesterday");
         assert!(got.stale && got.from_cache);
 
         // Without a cache entry the error is reported.
         let _ = fs::remove_dir_all(&dir);
-        assert!(rt.block_on(fetch_text_cached(dir.clone(), url, 60)).is_err());
+        assert!(
+            rt.block_on(fetch_text_cached(dir.clone(), url, 60))
+                .is_err()
+        );
     }
 
     #[test]
@@ -212,9 +245,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("powradar-fresh-{}", now_ms()));
         let url = "https://api.open-meteo.com/v1/__powradar_never_requested__";
         let path = dir.join("http").join(cache_key(url));
-        let entry = FetchResult { body: "fresh".into(), fetched_at: now_ms(), from_cache: false, stale: false };
+        let entry = FetchResult {
+            body: "fresh".into(),
+            fetched_at: now_ms(),
+            from_cache: false,
+            stale: false,
+        };
         write_cache(&path, &entry).unwrap();
-        let got = tokio_runtime().block_on(fetch_text_cached(dir.clone(), url, 3600)).unwrap();
+        let got = tokio_runtime()
+            .block_on(fetch_text_cached(dir.clone(), url, 3600))
+            .unwrap();
         assert_eq!(got.body, "fresh");
         assert!(got.from_cache && !got.stale);
         let _ = fs::remove_dir_all(&dir);
@@ -229,7 +269,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("powradar-test-{}", now_ms()));
         let url = "https://geo.weather.gc.ca/__does_not_exist_test__";
         let path = dir.join("http").join(cache_key(url));
-        let entry = FetchResult { body: "cached".into(), fetched_at: 1, from_cache: false, stale: false };
+        let entry = FetchResult {
+            body: "cached".into(),
+            fetched_at: 1,
+            from_cache: false,
+            stale: false,
+        };
         write_cache(&path, &entry).unwrap();
         assert_eq!(read_cache(&path).unwrap().body, "cached");
         let _ = fs::remove_dir_all(&dir);

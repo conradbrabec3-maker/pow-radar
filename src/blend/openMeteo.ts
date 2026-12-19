@@ -68,3 +68,31 @@ export function parseForecastResponse(json: string): PointData[] {
   if (!Array.isArray(raw) && "error" in raw) throw new Error(`Open-Meteo: ${raw.reason}`);
   return (Array.isArray(raw) ? raw : [raw as RawLocation]).map(parseLocation);
 }
+
+/**
+ * Models for the map grid: the five that carry ~75 % of the 0–72 h weight. GEM Global (0.05) and
+ * HRDPS West (west-coast domain, overlaps HRDPS Continental) are left out to halve the API cost;
+ * the blend renormalizes over the rest. Resort forecasts still use all seven.
+ */
+export const GRID_MODELS: ModelId[] = ["gem_hrdps_continental", "gem_regional", "ecmwf_ifs", "gfs_seamless", "icon_seamless"];
+
+/** Variables the forecast map layers need (§5.2): kept to four so a grid request stays cheap. */
+export const GRID_VARIABLES: HourlyVariable[] = ["temperature_2m", "precipitation", "freezing_level_height", "snow_depth"];
+
+/**
+ * Multi-point request for the map grid. No `elevation` is sent, so Open-Meteo downscales each point
+ * to its own 90 m DEM and returns that elevation; we downscale further per pixel (grid/downscale.ts).
+ * Open-Meteo counts each location (and every 10 variables) as an API call, so grid requests are
+ * small blocks, cached for hours, and only made while a forecast layer is shown.
+ */
+export function gridUrl(points: Array<{ lon: number; lat: number }>, days = 4): string {
+  const q = new URLSearchParams({
+    latitude: points.map((p) => p.lat.toFixed(4)).join(","),
+    longitude: points.map((p) => p.lon.toFixed(4)).join(","),
+    hourly: GRID_VARIABLES.join(","),
+    models: GRID_MODELS.join(","),
+    forecast_days: String(days),
+    timezone: "GMT",
+  });
+  return `${OPEN_METEO_FORECAST}?${q.toString()}`;
+}

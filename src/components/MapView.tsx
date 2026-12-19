@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { AttributionControl, Map as MLMap, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import {
+  AttributionControl,
+  Map as MLMap,
+  type ExpressionSpecification,
+  type GeoJSONSource,
+  type MapLayerMouseEvent,
+} from "maplibre-gl";
+import { SNOW_DEPTH_BANDS } from "../map/palettes";
 import type { FeatureCollection, Point } from "geojson";
 import { buildBaseStyle } from "../map/mapStyle";
 import { RadarLayers } from "../map/radarLayers";
+import { ForecastLayer, type ForecastLayerParams } from "../map/forecastLayer";
 import type { RadarFrame } from "../radar/geomet";
 import type { RadarSource } from "../radar/useRadar";
 import type { MapLayerId, Resort } from "../types/forecast";
-import { MapLegend, type RadarLegendInfo } from "./MapLegend";
+import { MapLegend, type ForecastLegendInfo, type RadarLegendInfo } from "./MapLegend";
 
 interface Props {
   resorts: Resort[];
@@ -25,6 +33,11 @@ interface Props {
   /** Filled in by the map so the animation can wait for a frame's tiles before showing it. */
   radarReadyRef: MutableRefObject<((index: number) => boolean) | null>;
   onViewChange: (center: [number, number], zoom: number) => void;
+  /** Forecast layer to draw (null while radar is shown). */
+  forecast: ForecastLayerParams | null;
+  forecastLegend: ForecastLegendInfo;
+  /** Snow-station dots (shown on the snow-depth layer), or null to hide them. */
+  stations: FeatureCollection<Point> | null;
 }
 
 /** Initial view: southern BC / AB Rockies, covering all seeded resorts (like the reference). */
@@ -34,6 +47,14 @@ const INITIAL_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 const RESORT_SOURCE = "resorts";
+const STATION_SOURCE = "asws-stations";
+/** Station dot colour from the §8.4 snow-depth bands. */
+const stationColour: ExpressionSpecification = [
+  "step",
+  ["get", "depthCm"],
+  "#26364A",
+  ...SNOW_DEPTH_BANDS.flatMap(([v, c]) => [v, c]),
+] as unknown as ExpressionSpecification;
 
 function resortFeatures(resorts: Resort[], favs: string[], selectedId: string): FeatureCollection<Point> {
   return {
@@ -57,12 +78,16 @@ export function MapView({
   radar,
   radarReadyRef,
   onViewChange,
+  forecast,
+  forecastLegend,
+  stations,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const onSelectRef = useRef(onSelectResort);
   onSelectRef.current = onSelectResort;
   const radarLayersRef = useRef<RadarLayers | null>(null);
+  const forecastLayerRef = useRef<ForecastLayer | null>(null);
   const [styleReady, setStyleReady] = useState(false);
   const onViewRef = useRef(onViewChange);
   onViewRef.current = onViewChange;
@@ -97,6 +122,7 @@ export function MapView({
 
     map.on("load", () => {
       radarLayersRef.current = new RadarLayers(map);
+      forecastLayerRef.current = new ForecastLayer(map);
       setStyleReady(true);
       reportView();
       const { resorts: rs, favouriteIds: favs, selectedId: sel } = latest.current;
@@ -160,6 +186,7 @@ export function MapView({
     return () => {
       resize.disconnect();
       radarLayersRef.current = null;
+      forecastLayerRef.current = null;
       setStyleReady(false);
       map.remove();
       mapRef.current = null;
@@ -181,6 +208,61 @@ export function MapView({
     radarReadyRef.current = (i: number) => layers.isFrameLoaded(radar.frames, i);
   }, [styleReady, radar.frames, radar.source, radar.index, radarVisible, radarReadyRef]);
 
+  // Forecast grid layer (Phase 4).
+  const forecastUrlKey = forecast ? JSON.stringify(forecast) : "";
+  useEffect(() => {
+    if (!styleReady) return;
+    forecastLayerRef.current?.sync(forecast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleReady, forecastUrlKey]);
+
+  // BC snow-station dots with observed depth.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+    const data = stations ?? { type: "FeatureCollection" as const, features: [] };
+    const src = map.getSource(STATION_SOURCE) as GeoJSONSource | undefined;
+    if (src) src.setData(data);
+    else {
+      map.addSource(STATION_SOURCE, {
+        type: "geojson",
+        data,
+        attribution: "Snow stations: BC Government (ASWS)",
+      });
+      map.addLayer(
+        {
+          id: "station-dots",
+          type: "circle",
+          source: STATION_SOURCE,
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 9, 7],
+            "circle-color": stationColour,
+            "circle-stroke-color": "#0B1220",
+            "circle-stroke-width": 1.5,
+          },
+        },
+        "resort-selected-ring",
+      );
+      map.addLayer(
+        {
+          id: "station-labels",
+          type: "symbol",
+          source: STATION_SOURCE,
+          minzoom: 6.5,
+          layout: {
+            "text-field": ["concat", ["to-string", ["get", "depthCm"]], " cm"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 11,
+            "text-anchor": "top",
+            "text-offset": [0, 0.7],
+          },
+          paint: { "text-color": "#E2E8F0", "text-halo-color": "#0B1220", "text-halo-width": 1.4 },
+        },
+        "resort-selected-ring",
+      );
+    }
+  }, [styleReady, stations]);
+
   // Fly to the selected resort when asked (search, sidebar click).
   useEffect(() => {
     if (flyToken === 0) return;
@@ -197,9 +279,11 @@ export function MapView({
       <div className="map-badge">
         {radarVisible && radar.source
           ? `Radar: ${radar.source === "geomet" ? "Environment Canada" : "RainViewer"} · Terrain: AWS Terrain Tiles`
-          : "Terrain: AWS Terrain Tiles"}
+          : forecast
+            ? "Forecast: Open-Meteo 7-model blend · Terrain: AWS Terrain Tiles"
+            : "Terrain: AWS Terrain Tiles"}
       </div>
-      <MapLegend layer={activeLayer} radar={radar.legend} />
+      <MapLegend layer={activeLayer} radar={radar.legend} forecast={forecastLegend} />
     </div>
   );
 }

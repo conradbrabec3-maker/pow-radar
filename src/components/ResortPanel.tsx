@@ -2,6 +2,10 @@ import { CloudRain, CloudSnow, CloudSun, Cloud, Heart, Snowflake, Sun } from "lu
 import { snowBarColor, snowTextColor } from "../map/palettes";
 import { formatCm, formatTemp, monthDay, weekdayLong, weekdayShort } from "../lib/format";
 import type { DailySummary, Resort, ResortForecast } from "../types/forecast";
+import type { AvalancheState } from "../obs/hooks";
+import type { AswsTable } from "../obs/asws";
+import { AvalancheCard, ObservedSnowCard } from "./ConditionsCards";
+import { AlertCard } from "./AlertsUi";
 
 interface Props {
   resort: Resort;
@@ -13,9 +17,26 @@ interface Props {
   onToggleFavourite: () => void;
   onOpenTopo: () => void;
   onOpenDay: (date: string) => void;
+  avalanche: AvalancheState;
+  aswsTable: AswsTable | null;
+  alertThreshold: number;
+  onAlertThreshold: (cm: number) => void;
 }
 
-export function ResortPanel({ resort, forecast, status, updatedText, isFavourite, onToggleFavourite, onOpenTopo, onOpenDay }: Props) {
+export function ResortPanel({
+  resort,
+  forecast,
+  status,
+  updatedText,
+  isFavourite,
+  onToggleFavourite,
+  onOpenTopo,
+  onOpenDay,
+  avalanche,
+  aswsTable,
+  alertThreshold,
+  onAlertThreshold,
+}: Props) {
   return (
     <section className="resort-panel" aria-label={`${resort.name} forecast`}>
       <ResortCard
@@ -31,6 +52,9 @@ export function ResortPanel({ resort, forecast, status, updatedText, isFavourite
         Open topo map
       </button>
       <NextDaysCard resort={resort} days={forecast?.daily.slice(0, 3) ?? []} status={status} onOpenDay={onOpenDay} />
+      <AvalancheCard state={avalanche} />
+      <ObservedSnowCard resort={resort} table={aswsTable} />
+      <AlertCard isFavourite={isFavourite} threshold={alertThreshold} onChange={onAlertThreshold} />
     </section>
   );
 }

@@ -20,9 +20,19 @@ export const TTL = {
   geometCapabilities: 5 * 60,
   rainviewerIndex: 5 * 60,
   openMeteo: 60 * 60,
+  /** Map-layer grid blocks: models update every 6–12 h, so 3 h keeps calls low. */
+  openMeteoGrid: 3 * 60 * 60,
+  avalanche: 60 * 60,
+  asws: 60 * 60,
 } as const;
 
 const memory = new Map<string, FetchResult>();
+
+/** In the browser dev preview only, route hosts that send no CORS headers via the Vite proxy. */
+function devProxy(url: string): string {
+  if (!import.meta.env.DEV) return url;
+  return url.replace(/^https:\/\/www\.env\.gov\.bc\.ca/, "/__proxy/env-gov-bc");
+}
 
 export async function fetchText(url: string, ttlSecs: number): Promise<FetchResult> {
   if (isTauri()) return invoke<FetchResult>("fetch_text", { url, ttlSecs });
@@ -30,7 +40,7 @@ export async function fetchText(url: string, ttlSecs: number): Promise<FetchResu
   const hit = memory.get(url);
   if (hit && Date.now() - hit.fetchedAt < ttlSecs * 1000) return { ...hit, fromCache: true };
   try {
-    const res = await fetch(url);
+    const res = await fetch(devProxy(url));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const entry: FetchResult = { body: await res.text(), fetchedAt: Date.now(), fromCache: false, stale: false };
     memory.set(url, entry);

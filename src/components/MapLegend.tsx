@@ -1,12 +1,14 @@
 import { LEGENDS } from "../map/palettes";
 import type { MapLayerId } from "../types/forecast";
 
-/** Which phase brings live data for the forecast layers; shown until the layer is wired up. */
-const PENDING: Partial<Record<MapLayerId, string>> = {
-  snowfall: "Forecast layer arrives in Phase 4",
-  temperature: "Forecast layer arrives in Phase 4",
-  snowDepth: "Forecast layer arrives in Phase 4",
-};
+export interface ForecastLegendInfo {
+  /** e.g. "next 24 h" or "Sat 2 p.m." */
+  caption: string;
+  /** e.g. "Loading model grid…", "Zoom in to see the forecast", "Updated 20 min ago" */
+  status: string;
+  /** Extra line, e.g. the snow-station dots on the snow-depth layer. */
+  note?: string | null;
+}
 
 export interface RadarLegendInfo {
   status: "idle" | "loading" | "ready" | "error";
@@ -35,14 +37,23 @@ function RadarFooter({ info }: { info: RadarLegendInfo }) {
   );
 }
 
-export function MapLegend({ layer, radar }: { layer: MapLayerId; radar: RadarLegendInfo }) {
+function ForecastFooter({ info }: { info: ForecastLegendInfo }) {
+  return (
+    <>
+      <a href="https://open-meteo.com/">Open-Meteo</a> 7-model blend, adjusted to terrain · {info.status}
+      {info.note ? <div>{info.note}</div> : null}
+    </>
+  );
+}
+
+export function MapLegend({ layer, radar, forecast }: { layer: MapLayerId; radar: RadarLegendInfo; forecast: ForecastLegendInfo }) {
   const spec = LEGENDS[layer];
   const isRadar = layer === "radar";
   return (
     <div className="map-legend" aria-label={`${spec.title} legend`}>
       <div className="map-legend__head">
         <span>{spec.title}</span>
-        <span>{isRadar && radar.status === "ready" ? radar.frameCaption : spec.caption}</span>
+        <span>{isRadar ? (radar.status === "ready" ? radar.frameCaption : spec.caption) : forecast.caption}</span>
       </div>
       {spec.kind === "swatches" ? (
         <div className="map-legend__swatches">
@@ -67,7 +78,7 @@ export function MapLegend({ layer, radar }: { layer: MapLayerId; radar: RadarLeg
           </div>
         </div>
       )}
-      <div className="map-legend__pending">{isRadar ? <RadarFooter info={radar} /> : PENDING[layer]}</div>
+      <div className="map-legend__pending">{isRadar ? <RadarFooter info={radar} /> : <ForecastFooter info={forecast} />}</div>
     </div>
   );
 }
