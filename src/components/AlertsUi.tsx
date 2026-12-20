@@ -4,6 +4,7 @@ import { MODEL_NAMES, type ModelId } from "../blend/models";
 import { skillTable, type VerificationLog } from "../alerts/verification";
 import { THRESHOLD_OPTIONS } from "../alerts/powder";
 import { STATIONS } from "../obs/asws";
+import { elev, snow } from "../lib/units";
 import type { Resort } from "../types/forecast";
 
 /** Purple in-app banner (§5.5, like the iPhone favourites mock). */
@@ -23,10 +24,10 @@ export function PowderBanner({
     <button type="button" className="powder-banner" onClick={() => onSelect(first.resortId)}>
       <BellRing size={16} />
       <strong>Powder alert · {name(first.resortId)}</strong>
-      <span>{first.cm} cm in the next 24 h</span>
+      <span>{snow(first.cm)} in the next 24 h</span>
       {rest.length > 0 && (
         <span className="powder-banner__more">
-          + {rest.map((a) => `${name(a.resortId)} ${a.cm} cm`).join(", ")}
+          + {rest.map((a) => `${name(a.resortId)} ${snow(a.cm)}`).join(", ")}
         </span>
       )}
     </button>
@@ -53,7 +54,7 @@ export function AlertCard({
           <select value={threshold} onChange={(e) => onChange(Number(e.target.value))}>
             {THRESHOLD_OPTIONS.map((v) => (
               <option key={v} value={v}>
-                {v === 0 ? "off" : `${v} cm`}
+                {v === 0 ? "off" : snow(v)}
               </option>
             ))}
           </select>
@@ -135,10 +136,10 @@ export function AccuracyView({
                 <tr key={r.key} className={r.key === "blend" ? "accuracy__blend" : ""}>
                   <td>{r.key === "blend" ? "Pow Radar blend" : (MODEL_NAMES[r.key as ModelId] ?? r.key)}</td>
                   <td>{r.n}</td>
-                  <td>{r.maeCm} cm</td>
+                  <td>{snow(r.maeCm)}</td>
                   <td>
-                    {r.biasCm! > 0 ? "+" : ""}
-                    {r.biasCm} cm
+                    {r.biasCm! > 0 ? "+" : r.biasCm! < 0 ? "−" : ""}
+                    {snow(Math.abs(r.biasCm!))}
                   </td>
                 </tr>
               ))}
@@ -147,7 +148,7 @@ export function AccuracyView({
         )}
         <p className="modal__note muted">
           Next-24 h summit snowfall compared with the rise in snow depth at
-          {station ? ` ${station.name} (${station.id}, ${station.elevationM.toLocaleString("en-CA")} m)` : " the nearest BC snow station"}.
+          {station ? ` ${station.name} (${station.id}, ${elev(station.elevationM)})` : " the nearest BC snow station"}.
           Stations sit below most summits and settling hides some new snow, so use this to compare models with each
           other. Weights are not adjusted automatically yet.
         </p>

@@ -1281,3 +1281,252 @@ h3 {
   font-weight: 600;
   text-align: left;
 }
+
+/* ---------- Phase 5: header tools, search, settings, about, states ---------- */
+.header__tools {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.header__tools .icon-button:disabled {
+  opacity: 0.6;
+}
+
+.search__results button.is-active {
+  background: var(--surface-3);
+}
+
+.search__empty .spin {
+  vertical-align: -2px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.status-banner {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 6;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 12px;
+  background: rgba(41, 30, 8, 0.92);
+  color: #fde68a;
+  font-size: 12px;
+}
+
+.settings {
+  width: 560px;
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+}
+
+.settings__body {
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.settings__head-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.settings__section {
+  margin: 18px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.settings__section:first-child {
+  margin-top: 0;
+}
+
+.settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.settings__label {
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.settings__hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.settings__control {
+  flex-shrink: 0;
+}
+
+.settings__control select {
+  min-width: 150px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 13px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.segmented button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.segmented button.is-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.secondary-button {
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.secondary-button:disabled {
+  opacity: 0.5;
+}
+
+.settings__about {
+  margin: 18px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.about__lead {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.about__warn {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.about__sources {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.about__sources li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.about__sources a {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.crash {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+}
+
+.crash__card {
+  width: 440px;
+}
+
+.crash__detail {
+  margin: 12px 0 16px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+/* Loading skeletons */
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.bars--skeleton {
+  align-items: flex-end;
+}
+
+.bars--skeleton .skeleton {
+  flex: 1;
+}
+
+.next-days__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}

@@ -1,4 +1,5 @@
-/** Small formatting helpers (metric everywhere, §1). */
+/** Small formatting helpers. Units follow Settings (lib/units.ts); metric by default (§1). */
+import { snow, temp } from "./units";
 
 /** Parse a YYYY-MM-DD local date at noon so time zones never shift the day. */
 export function parseLocalDate(date: string): Date {
@@ -17,12 +18,12 @@ export function monthDay(date: string): string {
   return parseLocalDate(date).toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 }
 
+/** Temperature in the chosen unit, real minus sign, e.g. "−14°". */
 export function formatTemp(c: number | null | undefined): string {
-  if (c === null || c === undefined || Number.isNaN(c)) return "—";
-  // Use a real minus sign for negatives.
-  return `${Math.round(c)}°`.replace("-", "−");
+  return temp(c);
 }
 
+/** Snow in the chosen unit, e.g. "12 cm" / "4.7 in". */
 export function formatCm(cm: number | null | undefined): string {
-  return cm === null || cm === undefined ? "—" : `${Math.round(cm)} cm`;
+  return snow(cm);
 }

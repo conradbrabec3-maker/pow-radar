@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowDownWideNarrow, ArrowDownAZ, Heart } from "lucide-react";
+import { snow } from "../lib/units";
 import type { Resort, ResortForecast } from "../types/forecast";
 
 interface Props {
@@ -57,7 +58,7 @@ export function FavouritesSidebar({ favourites, forecasts, selectedId, onSelect,
                 </button>
                 <button type="button" className="fav-row__main" onClick={() => onSelect(r.id)}>
                   <span className="fav-row__name">{r.name}</span>
-                  <span className="fav-row__snow">{fc ? `${fc.next24hCm} cm` : <span className="fav-row__pending">…</span>}</span>
+                  <span className="fav-row__snow">{fc ? snow(fc.next24hCm) : <span className="fav-row__pending">…</span>}</span>
                 </button>
               </div>
             </li>

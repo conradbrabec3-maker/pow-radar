@@ -14,9 +14,25 @@ Personal, free snow-forecast desktop app (Tauri 2 + React + TypeScript + MapLibr
   - Avalanche Canada danger ratings and observed snow depth from BC snow stations.
   - Powder alerts with desktop notifications, and a forecast verification log.
 
-Settings, About screen, app icon and the installer come in Phase 5.
+- **Phase 5 done:**
+  - Search across about 4,500 OpenSkiMap ski areas worldwide, with favourites saved in the app data folder.
+  - Settings, including metric or imperial units, and an About screen listing every data source.
+  - App icon, manual refresh, offline banner, loading skeletons and crash screen.
+  - Installable macOS app.
 
-## Run it
+## Install the app
+
+```bash
+npm install
+npm run tauri build
+ditto "src-tauri/target/release/bundle/macos/Pow Radar.app" "/Applications/Pow Radar.app"
+```
+
+After that, Pow Radar shows up in Spotlight (⌘ Space, "Pow Radar"), Launchpad and Applications. For a shareable disk image, run `npm run tauri build -- --bundles dmg`. It needs Automation permission for Finder, because the DMG script lays out the window with AppleScript; without it, that step times out.
+
+The app is not signed with an Apple developer certificate. A copy built on this Mac opens normally. A copy downloaded from elsewhere needs right-click → Open the first time.
+
+## Run it in development
 
 Needs Node 20+ and Rust (`rustup`).
 
@@ -31,7 +47,9 @@ cd src-tauri && cargo test   # Rust tests
 
 ## Where things live
 
-- `src/data/resorts.json`: seed resorts; base points checked against the DEM (see its `_note`).
+- `src/data/resorts.json`: seed resorts; base points checked against the DEM (see its `_note`). Any other resort can be added from the search.
+- `src/resorts/`: the OpenSkiMap ski-area index, search, time-zone lookup and saved favourites.
+- `src/settings/settings.ts`: settings and their defaults. `src/lib/units.ts`: metric / imperial display.
 - `src/data/asws-stations.json`: BC snow-station locations (DataBC, 162 active stations).
 - `src/map/mapStyle.ts`: dark winter base style. Endpoints were checked on 2026-12-19; notes are in the file.
 - `src/map/palettes.ts`: all colour palettes and legends (§8).
@@ -96,6 +114,32 @@ cd src-tauri && cargo test   # Rust tests
 - **Verification log:** once a day per favourite, the blend's and each model's next-24 h summit snowfall are saved to `~/Library/Application Support/ca.conrad.powradar/store/verification-log.json`. After the 24 h, the snow-depth rise at the nearest station is added. "Forecast accuracy" in the sidebar shows mean error and bias over 30 days.
   - Weights are not nudged automatically yet: that needs weeks of data.
 
+## Resort search (§5.4)
+
+- **Where the list comes from:** the first search downloads OpenSkiMap's ski-area list (`tiles.openskimap.org/geojson/ski_areas.geojson`, about 21 MB, or 4.7 MB compressed). It refreshes every 30 days, or from Settings → Ski-area list.
+- **What's kept:** the list is cut down to named, operating downhill areas that have lift or run elevations, about 4,500 entries. These are saved as `ski-areas.json` in the app data folder.
+- **How a search result becomes a resort:**
+  - The forecast uses the area's centre, at its lowest lift elevation for the base and its highest for the summit.
+  - The time zone comes from Open-Meteo's `timezone=auto`.
+  - The seed resorts keep their hand-checked points. A search result within 8 km of a seed resort opens the seed resort instead.
+- **Favourites:** saved in `favourites.json` with each search-added resort's full details, so they work offline.
+
+## Settings (§5.6)
+
+- **Units:** metric (default) or imperial. Everything is calculated in metric and only the labels change. In the topo view, imperial draws contours in feet (every 200 ft) instead of relabelling the metric lines.
+- **Default resort, and where the map starts:** the region, the default resort, or where you left it.
+- **Default powder-alert threshold:** each resort can still override it in its own panel.
+- **Refresh intervals:** radar every 5, 10 or 15 min; forecasts every 1, 2 or 3 h.
+- **Data:** update the ski-area list, or clear the download cache.
+- **About:** every data source, with its licence.
+
+Settings are saved in `settings.json` in the app data folder. The refresh button in the header reloads the radar right away, and re-fetches any forecast older than 10 minutes.
+
+## Where your data is stored
+
+- `~/Library/Application Support/ca.conrad.powradar/store/`: `settings.json`, `favourites.json`, `alerts.json`, `verification-log.json`, `ski-areas.json`.
+- `~/Library/Caches/ca.conrad.powradar/http/`: downloaded data. Settings → Clear cache empties it.
+
 ## Cache
 
 JSON/XML data goes through the Rust command `fetch_text` (`src-tauri/src/fetch.rs`). It is cached on disk in `~/Library/Caches/ca.conrad.powradar/http/` with a TTL per source. If the network is down, the last copy is used and marked offline. Only the free data hosts from the brief can be fetched. Map tiles are cached by the webview itself.
@@ -103,5 +147,5 @@ JSON/XML data goes through the Rust command `fetch_text` (`src-tauri/src/fetch.r
 ## Notes
 
 - MapLibre GL JS 6 needs its worker URL set explicitly under Vite (`src/map/maplibreSetup.ts`).
-- Favourites are still kept in `localStorage`. The app-data store (`src-tauri/src/store.rs`, used by alerts and the verification log) is ready, and Phase 5 settings will move them there.
+- Favourites from earlier versions, which were kept in `localStorage`, move to `favourites.json` on first launch.
 - In the browser-only preview (`npm run dev`), BC snow data goes through a Vite dev proxy because that server sends no CORS headers. The desktop app always fetches through Rust.

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import { snowBarColor } from "../map/palettes";
 import { monthDay, weekdayLong } from "../lib/format";
+import { elev, snow, snowValue } from "../lib/units";
 import type { DailySummary, Resort } from "../types/forecast";
 
 interface Props {
@@ -40,7 +41,7 @@ export function ModelBreakdown({ resort, day, onClose }: Props) {
         <div className="modal__head">
           <div>
             <div className="resort-card__region">
-              {resort.name} summit · {resort.summit.elevationM.toLocaleString("en-CA")} m
+              {resort.name} summit · {elev(resort.summit.elevationM)}
             </div>
             <h2 className="modal__title">
               {weekdayLong(day.date)} <span className="muted">{monthDay(day.date)}</span>
@@ -57,7 +58,7 @@ export function ModelBreakdown({ resort, day, onClose }: Props) {
             <span className="breakdown__track">
               <span className="breakdown__fill" style={{ width: bar(day.snowTotalCm), background: snowBarColor(day.snowTotalCm) }} />
             </span>
-            <span className="breakdown__val">{day.snowTotalCm} cm</span>
+            <span className="breakdown__val">{snow(day.snowTotalCm)}</span>
           </div>
           {rows.map((r) => (
             <div key={r.model} className="breakdown__row">
@@ -65,14 +66,14 @@ export function ModelBreakdown({ resort, day, onClose }: Props) {
               <span className="breakdown__track">
                 {r.totalCm !== null && <span className="breakdown__fill breakdown__fill--model" style={{ width: bar(r.totalCm) }} />}
               </span>
-              <span className="breakdown__val">{r.totalCm === null ? <span className="muted">no data</span> : `${r.totalCm} cm`}</span>
+              <span className="breakdown__val">{r.totalCm === null ? <span className="muted">no data</span> : snow(r.totalCm)}</span>
             </div>
           ))}
         </div>
 
         <p className="modal__note">
-          Day {day.snowDayCm} cm · night {day.snowNightCm} cm
-          {day.spreadCm ? ` · range ${day.spreadCm[0]}–${day.spreadCm[1]} cm` : ""}
+          Day {snow(day.snowDayCm)} · night {snow(day.snowNightCm)}
+          {day.spreadCm ? ` · range ${snowValue(day.spreadCm[0])}–${snow(day.spreadCm[1])}` : ""}
           {day.confidence ? `. ${CONFIDENCE[day.confidence]}` : ""}
         </p>
         <p className="modal__note muted">

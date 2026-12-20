@@ -15,12 +15,21 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 
 import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { initSettings } from "./settings/settings";
+import { initFavourites } from "./resorts/favourites";
 
 installRadarProtocol();
 installGridProtocol();
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+// Settings and favourites come from the app data folder before the first render, so the app opens
+// on the right resort, view and units.
+void Promise.all([initSettings(), initFavourites()]).finally(() => {
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>,
+  );
+});

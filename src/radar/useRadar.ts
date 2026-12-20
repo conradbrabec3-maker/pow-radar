@@ -8,6 +8,7 @@ import {
   parseTimeDimension,
   type RadarFrame,
 } from "./geomet";
+import { useSettings } from "../settings/settings";
 import { buildRainViewerFrames, RAINVIEWER_INDEX } from "./rainviewer";
 
 export type RadarSource = "geomet" | "rainviewer";
@@ -26,7 +27,6 @@ export interface RadarState {
   note: string | null;
 }
 
-const REFRESH_MS = 5 * 60_000;
 
 async function times(layer: string): Promise<{ times: number[]; fetchedAt: number; stale: boolean }> {
   const res = await fetchText(capabilitiesUrl(layer), TTL.geometCapabilities);
@@ -107,12 +107,13 @@ export function useRadar(active: boolean, preferGlobal: boolean): RadarState & {
     }
   }, [preferGlobal]);
 
+  const refreshMin = useSettings().radarRefreshMin;
   useEffect(() => {
     if (!active) return;
     void load();
     const t = setInterval(() => {
       if (document.visibilityState === "visible") void load();
-    }, REFRESH_MS);
+    }, refreshMin * 60_000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -121,7 +122,7 @@ export function useRadar(active: boolean, preferGlobal: boolean): RadarState & {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [active, load]);
+  }, [active, load, refreshMin]);
 
   return { ...state, reload: load };
 }

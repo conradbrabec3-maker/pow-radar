@@ -2,6 +2,7 @@ import { ExternalLink, TriangleAlert } from "lucide-react";
 import type { AvalancheState } from "../obs/hooks";
 import type { DangerLevel } from "../obs/avalanche";
 import { latestObservation, nearbyStations, type AswsTable } from "../obs/asws";
+import { dist, elev, snow } from "../lib/units";
 import type { Resort } from "../types/forecast";
 
 /** North American Public Avalanche Danger Scale colours. */
@@ -86,17 +87,17 @@ export function ObservedSnowCard({ resort, table }: { resort: Resort; table: Asw
       ) : (
         <>
           <div className="observed__row">
-            <span className="observed__value">{Math.round(obs.obs.value)} cm</span>
+            <span className="observed__value">{snow(obs.obs.value)}</span>
             {obs.obs.change24h !== null && (
               <span className="observed__change">
                 {obs.obs.change24h >= 0 ? "+" : "−"}
-                {Math.abs(Math.round(obs.obs.change24h))} cm in 24 h
+                {snow(Math.abs(obs.obs.change24h))} in 24 h
               </span>
             )}
           </div>
           <div className="conditions__note">
-            {obs.station.name} ({obs.station.id}) · {obs.station.elevationM.toLocaleString("en-CA")} m ·{" "}
-            {Math.round(obs.km)} km away · {agoShort(obs.obs.time)}
+            {obs.station.name} ({obs.station.id}) · {elev(obs.station.elevationM)} ·{" "}
+            {dist(obs.km)} away · {agoShort(obs.obs.time)}
           </div>
           <a className="conditions__link" href="https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/water-science-data/water-data-tools/snow-survey-data/automated-snow-weather-station-data">
             BC Automated Snow Weather Stations <ExternalLink size={12} />

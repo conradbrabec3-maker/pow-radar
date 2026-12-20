@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { isTauri } from "../lib/externalLinks";
 import { readDoc, writeDoc } from "../lib/store";
+import { snow } from "../lib/units";
 import { latestObservation, nearbyStations, type AswsTable } from "../obs/asws";
 import type { Resort, ResortForecast } from "../types/forecast";
 import { EMPTY_ALERTS, evaluateAlerts, type AlertResult, type AlertState } from "./powder";
@@ -25,7 +26,7 @@ async function notify(title: string, body: string): Promise<void> {
 }
 
 /** §5.5 powder alerts for favourites: banner list, per-resort thresholds, one notification per storm. */
-export function usePowderAlerts(favourites: Resort[], forecasts: Record<string, ResortForecast>) {
+export function usePowderAlerts(favourites: Resort[], forecasts: Record<string, ResortForecast>, defaultCm: number) {
   const [state, setState] = useState<AlertState | null>(null);
   const [active, setActive] = useState<AlertResult["active"]>([]);
   useEffect(() => {
@@ -40,18 +41,18 @@ export function usePowderAlerts(favourites: Resort[], forecasts: Record<string, 
       const f = forecasts[r.id];
       if (f && !f.stale) next24h[r.id] = f.next24hCm;
     }
-    const res = evaluateAlerts(state, next24h, Date.now());
+    const res = evaluateAlerts(state, next24h, Date.now(), defaultCm);
     setActive(res.active);
     for (const n of res.notify) {
       const r = favourites.find((x) => x.id === n.resortId);
-      if (r) void notify(`Powder alert · ${r.name}`, `${n.cm} cm forecast at the summit in the next 24 h.`);
+      if (r) void notify(`Powder alert · ${r.name}`, `${snow(n.cm)} forecast at the summit in the next 24 h.`);
     }
     if (JSON.stringify(res.next.notified) !== JSON.stringify(state.notified)) {
       setState(res.next);
       void writeDoc(ALERTS_DOC, res.next);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, state?.thresholds]);
+  }, [key, state?.thresholds, defaultCm]);
 
   const setThreshold = useCallback((resortId: string, cm: number) => {
     setState((s) => {

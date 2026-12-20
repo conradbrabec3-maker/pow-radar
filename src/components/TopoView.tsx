@@ -14,6 +14,7 @@ import { difficultyClass, DIFFICULTY_LABEL, runPieces, type Difficulty } from ".
 import { elevationSampler } from "../topo/dem";
 import { aspectName, joinPieces, runStats, type RunStats } from "../topo/runStats";
 import { gridTileUrl } from "../map/forecastLayer";
+import { dist, elev as fmtElev, snow, unitSystem } from "../lib/units";
 import type { LonLat, Resort } from "../types/forecast";
 
 interface Props {
@@ -75,7 +76,7 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
     if (!containerRef.current) return;
     const map = new MLMap({
       container: containerRef.current,
-      style: buildTopoStyle(),
+      style: buildTopoStyle(unitSystem()),
       center: resort.base.coord,
       zoom: 13.4,
       maxZoom: 17,
@@ -183,12 +184,12 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
             {
               type: "Feature",
               geometry: { type: "Point", coordinates: top.p },
-              properties: { label: `▲ Top ${resort.summit.elevationM.toLocaleString("en-CA")} m`, anchor: "top" },
+              properties: { label: `▲ Top ${fmtElev(resort.summit.elevationM)}`, anchor: "top" },
             },
             {
               type: "Feature",
               geometry: { type: "Point", coordinates: bottom.p },
-              properties: { label: `Base ${resort.base.elevationM.toLocaleString("en-CA")} m`, anchor: "top" },
+              properties: { label: `Base ${fmtElev(resort.base.elevationM)}`, anchor: "top" },
             },
           ],
         };
@@ -287,7 +288,7 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
         <div>
           <h2 className="topo__title">{resort.name} terrain</h2>
           <div className="topo__subtitle">
-            Contours every 50 m from the DEM · runs and lifts from OpenSkiMap
+            Contours every {unitSystem() === "imperial" ? "200 ft" : "50 m"} from the DEM · runs and lifts from OpenSkiMap
             {skiArea ? ` · ${skiArea.runs} runs, ${skiArea.lifts} lifts` : ""}
           </div>
         </div>
@@ -321,7 +322,7 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
           {on.fresh && (
             <span>
               <i style={{ background: "#8B5CF6" }} /> Next 24 h snow
-              {next24hCm !== null ? ` (summit ${next24hCm} cm${next24hCm < 1 ? ": nothing to show" : ""})` : ""}
+              {next24hCm !== null ? ` (summit ${snow(next24hCm)}${next24hCm < 1 ? ": nothing to show" : ""})` : ""}
             </span>
           )}
         </div>
@@ -330,9 +331,9 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
       <div className="topo__foot">
         <div className="card topo__stat">
           <div className="stat-label">Vertical drop</div>
-          <div className="stat-big">{vertical.toLocaleString("en-CA")} m</div>
+          <div className="stat-big">{fmtElev(vertical)}</div>
           <div className="stat-small muted">
-            {resort.base.elevationM.toLocaleString("en-CA")} → {resort.summit.elevationM.toLocaleString("en-CA")} m
+            {fmtElev(resort.base.elevationM).replace(/ (m|ft)$/, "")} → {fmtElev(resort.summit.elevationM)}
           </div>
         </div>
         <div className="card topo__run">
@@ -369,11 +370,11 @@ export function TopoView({ resort, next24hCm, onClose }: Props) {
                 <dl className="topo__stats">
                   <div>
                     <dt>Length</dt>
-                    <dd>{(selected.stats.lengthM / 1000).toFixed(2)} km</dd>
+                    <dd>{dist(selected.stats.lengthM / 1000)}</dd>
                   </div>
                   <div>
                     <dt>Vertical</dt>
-                    <dd>{Math.round(selected.stats.verticalM)} m</dd>
+                    <dd>{fmtElev(selected.stats.verticalM)}</dd>
                   </div>
                   <div>
                     <dt>Avg slope</dt>

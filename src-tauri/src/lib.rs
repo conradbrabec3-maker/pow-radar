@@ -1,3 +1,4 @@
+mod cache;
 mod fetch;
 mod store;
 
@@ -7,6 +8,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            cache::cache_info,
+            cache::cache_clear,
             fetch::fetch_text,
             store::store_read,
             store::store_write

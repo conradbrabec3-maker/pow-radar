@@ -17,8 +17,8 @@ export interface AlertState {
 
 export const EMPTY_ALERTS: AlertState = { thresholds: {}, notified: {} };
 
-export function thresholdFor(state: AlertState, resortId: string): number {
-  return state.thresholds[resortId] ?? DEFAULT_THRESHOLD_CM;
+export function thresholdFor(state: AlertState, resortId: string, defaultCm = DEFAULT_THRESHOLD_CM): number {
+  return state.thresholds[resortId] ?? defaultCm;
 }
 
 export interface AlertResult {
@@ -29,12 +29,17 @@ export interface AlertResult {
   next: AlertState;
 }
 
-export function evaluateAlerts(state: AlertState, next24h: Record<string, number>, nowMs: number): AlertResult {
+export function evaluateAlerts(
+  state: AlertState,
+  next24h: Record<string, number>,
+  nowMs: number,
+  defaultCm = DEFAULT_THRESHOLD_CM,
+): AlertResult {
   const notified = { ...state.notified };
   const active: AlertResult["active"] = [];
   const notify: AlertResult["notify"] = [];
   for (const [id, cm] of Object.entries(next24h)) {
-    const threshold = thresholdFor(state, id);
+    const threshold = thresholdFor(state, id, defaultCm);
     if (threshold <= 0) {
       delete notified[id];
       continue;

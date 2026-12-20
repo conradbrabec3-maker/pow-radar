@@ -33,6 +33,8 @@ interface Props {
   /** Filled in by the map so the animation can wait for a frame's tiles before showing it. */
   radarReadyRef: MutableRefObject<((index: number) => boolean) | null>;
   onViewChange: (center: [number, number], zoom: number) => void;
+  /** Where the map opens (Settings → Map at start); null = the default region bounds. */
+  initialView?: { center: [number, number]; zoom: number } | null;
   /** Forecast layer to draw (null while radar is shown). */
   forecast: ForecastLayerParams | null;
   forecastLegend: ForecastLegendInfo;
@@ -81,6 +83,7 @@ export function MapView({
   forecast,
   forecastLegend,
   stations,
+  initialView,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -100,8 +103,9 @@ export function MapView({
     const map = new MLMap({
       container: containerRef.current,
       style: buildBaseStyle(),
-      bounds: INITIAL_BOUNDS,
-      fitBoundsOptions: { padding: 24 },
+      ...(initialView
+        ? { center: initialView.center, zoom: initialView.zoom }
+        : { bounds: INITIAL_BOUNDS, fitBoundsOptions: { padding: 24 } }),
       maxZoom: 15,
       minZoom: 2,
       attributionControl: false,
@@ -250,7 +254,7 @@ export function MapView({
           source: STATION_SOURCE,
           minzoom: 6.5,
           layout: {
-            "text-field": ["concat", ["to-string", ["get", "depthCm"]], " cm"],
+            "text-field": ["get", "label"],
             "text-font": ["Noto Sans Regular"],
             "text-size": 11,
             "text-anchor": "top",

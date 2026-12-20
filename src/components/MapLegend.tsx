@@ -1,4 +1,4 @@
-import { LEGENDS } from "../map/palettes";
+import { legendFor } from "../map/palettes";
 import type { MapLayerId } from "../types/forecast";
 
 export interface ForecastLegendInfo {
@@ -47,7 +47,7 @@ function ForecastFooter({ info }: { info: ForecastLegendInfo }) {
 }
 
 export function MapLegend({ layer, radar, forecast }: { layer: MapLayerId; radar: RadarLegendInfo; forecast: ForecastLegendInfo }) {
-  const spec = LEGENDS[layer];
+  const spec = legendFor(layer);
   const isRadar = layer === "radar";
   return (
     <div className="map-legend" aria-label={`${spec.title} legend`}>

@@ -20,15 +20,17 @@ import { GRID_MIN_ZOOM } from "./grid/protocol";
 import { gridStatus, onGridStatus, type GridStatus } from "./grid/gridStore";
 import { useAswsDepth, useAvalanche } from "./obs/hooks";
 import { latestObservation, STATIONS } from "./obs/asws";
+import { SettingsView } from "./components/SettingsUi";
+import { getSettings, REGION_VIEW, updateSettings, useSettings } from "./settings/settings";
+import { initialFavourites, saveFavourites } from "./resorts/favourites";
+import { resortFromEntry, type SkiAreaEntry } from "./resorts/catalog";
+import { timezoneAt } from "./resorts/timezone";
+import { snow } from "./lib/units";
 import type { FeatureCollection, Point } from "geojson";
 import type { MapLayerId, Resort, ResortForecast } from "./types/forecast";
 
-const RESORTS = resortSeed.resorts as Resort[];
+const SEED = resortSeed.resorts as Resort[];
 const DEFAULT_ID = resortSeed.defaultResortId;
-
-// Phase 1 keeps favourites in localStorage; Phase 3 moves them to the app data folder (§2, §5.4).
-const FAV_KEY = "powradar.favourites.v1";
-const INITIAL_FAVS = ["revelstoke", "lake-louise", "kicking-horse", "whistler-blackcomb", "fernie"];
 
 /** Forecast-layer slider steps (hours ahead): temperature / snow depth at that time. */
 const FORECAST_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72];
@@ -69,30 +71,56 @@ function ago(t: number | null): string | null {
   return `Updated ${Math.round(min / 60)} h ago`;
 }
 
-function loadFavourites(): string[] {
-  try {
-    const raw = localStorage.getItem(FAV_KEY);
-    if (raw) {
-      const ids = JSON.parse(raw);
-      if (Array.isArray(ids)) return ids.filter((x): x is string => typeof x === "string");
-    }
-  } catch {
-    /* fall through to defaults */
+function mergeResorts(...lists: Resort[][]): Resort[] {
+  const out = new Map<string, Resort>();
+  for (const list of lists) for (const r of list) if (!out.has(r.id)) out.set(r.id, r);
+  return [...out.values()];
+}
+
+/** Where the map opens, from Settings → Map at start. */
+function startView(resorts: Resort[]): { center: [number, number]; zoom: number } | null {
+  const s = getSettings();
+  if (s.mapStart === "lastView" && s.lastView) return s.lastView;
+  if (s.mapStart === "defaultResort") {
+    const r = resorts.find((x) => x.id === s.defaultResortId);
+    if (r) return { center: r.base.coord, zoom: 9 };
   }
-  return INITIAL_FAVS;
+  return null;
 }
 
 export default function App() {
-  const [favouriteIds, setFavouriteIds] = useState<string[]>(loadFavourites);
-  const [selectedId, setSelectedId] = useState<string>(DEFAULT_ID);
+  const settings = useSettings();
+  const [favouriteIds, setFavouriteIds] = useState<string[]>(() => initialFavourites().ids);
+  /** Resorts added from the OpenSkiMap search: saved ones (favourites) plus this session's look-ups. */
+  const [customResorts, setCustomResorts] = useState<Resort[]>(() => initialFavourites().custom);
+  const RESORTS = useMemo(() => mergeResorts(SEED, customResorts), [customResorts]);
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    const want = getSettings().defaultResortId;
+    return mergeResorts(SEED, initialFavourites().custom).some((r) => r.id === want) ? want : DEFAULT_ID;
+  });
+  const [initialView] = useState(() => startView(mergeResorts(SEED, initialFavourites().custom)));
+  const [reloadToken, setReloadToken] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeLayer, setActiveLayer] = useState<MapLayerId>("radar");
   const [flyToken, setFlyToken] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // ---- Radar (Phase 2) ----
-  const [viewCenter, setViewCenter] = useState<[number, number]>([-118, 51]);
-  const [viewZoom, setViewZoom] = useState(6);
+  const [viewCenter, setViewCenter] = useState<[number, number]>(initialView?.center ?? REGION_VIEW.center);
+  const [viewZoom, setViewZoom] = useState(initialView?.zoom ?? REGION_VIEW.zoom);
+  // Remember the view for "Map at start → Where I left it" (written a moment after the map stops).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const center: [number, number] = [Math.round(viewCenter[0] * 1e4) / 1e4, Math.round(viewCenter[1] * 1e4) / 1e4];
+      const zoom = Math.round(viewZoom * 100) / 100;
+      const last = getSettings().lastView;
+      if (!last || last.center[0] !== center[0] || last.center[1] !== center[1] || last.zoom !== zoom) {
+        updateSettings({ lastView: { center, zoom } });
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [viewCenter, viewZoom]);
   const radarActive = activeLayer === "radar";
   const radar = useRadar(radarActive, !inGeometCoverage(viewCenter));
   const [radarIndex, setRadarIndex] = useState(0);
@@ -177,13 +205,20 @@ export default function App() {
               {
                 type: "Feature" as const,
                 geometry: { type: "Point" as const, coordinates: st.coord },
-                properties: { id: st.id, name: st.name, elevationM: st.elevationM, depthCm: Math.round(o.value) },
+                properties: {
+                  id: st.id,
+                  name: st.name,
+                  elevationM: st.elevationM,
+                  depthCm: Math.round(o.value),
+                  label: snow(o.value),
+                },
               },
             ]
           : [];
       }),
     };
-  }, [asws.table]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asws.table, settings.units]);
   const forecastLegend: ForecastLegendInfo = {
     caption: isSnowfall
       ? SNOWFALL_LABELS[snowfallIndex]
@@ -205,7 +240,15 @@ export default function App() {
   };
 
   useEffect(() => installExternalLinkHandler(), []);
-  useEffect(() => localStorage.setItem(FAV_KEY, JSON.stringify(favouriteIds)), [favouriteIds]);
+  // Save favourites (with the full details of any resort that came from the search).
+  const firstSave = useRef(true);
+  useEffect(() => {
+    if (firstSave.current) {
+      firstSave.current = false;
+      return;
+    }
+    saveFavourites({ version: 1, ids: favouriteIds, custom: customResorts.filter((r) => favouriteIds.includes(r.id)) });
+  }, [favouriteIds, customResorts]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 3200);
@@ -215,9 +258,9 @@ export default function App() {
   // Live blended forecasts (Phase 3) for favourites plus whichever resort is selected.
   const forecastTargets = useMemo(
     () => RESORTS.filter((r) => favouriteIds.includes(r.id) || r.id === selectedId),
-    [favouriteIds, selectedId],
+    [RESORTS, favouriteIds, selectedId],
   );
-  const forecastEntries = useForecasts(forecastTargets);
+  const forecastEntries = useForecasts(forecastTargets, reloadToken);
   const forecasts = useMemo<Record<string, ResortForecast>>(
     () =>
       Object.fromEntries(
@@ -229,10 +272,10 @@ export default function App() {
   const [topoOpen, setTopoOpen] = useState(false);
   const [accuracyOpen, setAccuracyOpen] = useState(false);
 
-  const favourites = useMemo(() => RESORTS.filter((r) => favouriteIds.includes(r.id)), [favouriteIds]);
+  const favourites = useMemo(() => RESORTS.filter((r) => favouriteIds.includes(r.id)), [RESORTS, favouriteIds]);
   const selected = RESORTS.find((r) => r.id === selectedId) ?? RESORTS[0];
   const avalanche = useAvalanche(selected);
-  const alerts = usePowderAlerts(favourites, forecasts);
+  const alerts = usePowderAlerts(favourites, forecasts, settings.defaultThresholdCm);
   const verificationLog = useVerificationLog(favourites, forecasts, asws.table);
 
   const toggleFavourite = useCallback((id: string) => {
@@ -244,6 +287,40 @@ export default function App() {
     setFlyToken((t) => t + 1);
   }, []);
 
+  // A ski area from the OpenSkiMap search: look up its time zone, then treat it like any resort.
+  const pickSkiArea = useCallback(
+    async (area: SkiAreaEntry) => {
+      setNotice(`Loading ${area.name}…`);
+      const resort = resortFromEntry(area, await timezoneAt(area.center));
+      setCustomResorts((list) => mergeResorts(list, [resort]));
+      selectAndFly(resort.id);
+      setNotice(null);
+    },
+    [selectAndFly],
+  );
+
+  // Manual refresh (§7): radar frame list now, forecasts older than 10 min.
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(() => {
+    setRefreshing(true);
+    setReloadToken((t) => t + 1);
+    void Promise.resolve(radar.reload()).finally(() => setTimeout(() => setRefreshing(false), 600));
+  }, [radar]);
+
+  // Open-Meteo unreachable: every forecast we have is an offline copy, or none loaded at all.
+  const targetStates = forecastTargets.map((r) => forecastEntries[r.id]);
+  const offlineSince = (() => {
+    if (targetStates.length === 0 || targetStates.some((e) => !e || e.status === "loading")) return null;
+    const ready = targetStates.filter((e) => e.forecast);
+    if (ready.length > 0 && ready.every((e) => e.forecast!.stale)) {
+      return `Can't reach Open-Meteo. Showing forecasts from ${ago(Math.min(...ready.map((e) => Date.parse(e.forecast!.updatedAt))))?.replace("Updated ", "")}.`;
+    }
+    if (ready.length === 0 && targetStates.every((e) => e.status === "error")) {
+      return "Can't reach Open-Meteo, and there's no saved forecast yet. Retrying automatically.";
+    }
+    return null;
+  })();
+
   return (
     <div className="app">
       <Header
@@ -252,6 +329,10 @@ export default function App() {
         activeLayer={activeLayer}
         onLayerChange={setActiveLayer}
         onPickResort={selectAndFly}
+        onPickSkiArea={(a) => void pickSkiArea(a)}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
       <main className="layout">
         <FavouritesSidebar
@@ -265,6 +346,11 @@ export default function App() {
         />
         <div className="map-column">
           <PowderBanner active={alerts.active} resorts={RESORTS} onSelect={selectAndFly} />
+          {offlineSince && (
+            <div className="status-banner" role="status">
+              {offlineSince}
+            </div>
+          )}
           <MapView
             resorts={RESORTS}
             favouriteIds={favouriteIds}
@@ -281,6 +367,7 @@ export default function App() {
             forecast={forecastParams}
             stations={activeLayer === "snowDepth" ? stationDots : null}
             forecastLegend={forecastLegend}
+            initialView={initialView}
           />
           {radarActive ? (
             <TimeSlider
@@ -319,7 +406,7 @@ export default function App() {
           }
           onOpenDay={setOpenDay}
           avalanche={avalanche}
-          alertThreshold={thresholdFor(alerts.state, selected.id)}
+          alertThreshold={thresholdFor(alerts.state, selected.id, settings.defaultThresholdCm)}
           onAlertThreshold={(cm) => alerts.setThreshold(selected.id, cm)}
           aswsTable={asws.table}
           isFavourite={favouriteIds.includes(selected.id)}
@@ -346,6 +433,9 @@ export default function App() {
           initialId={favouriteIds.includes(selected.id) ? selected.id : (favourites[0]?.id ?? selected.id)}
           onClose={() => setAccuracyOpen(false)}
         />
+      )}
+      {settingsOpen && (
+        <SettingsView resorts={RESORTS} favouriteIds={favouriteIds} onClose={() => setSettingsOpen(false)} />
       )}
       {notice && (
         <div className="toast" role="status">

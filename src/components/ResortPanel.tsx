@@ -1,6 +1,7 @@
 import { CloudRain, CloudSnow, CloudSun, Cloud, Heart, Snowflake, Sun } from "lucide-react";
 import { snowBarColor, snowTextColor } from "../map/palettes";
 import { formatCm, formatTemp, monthDay, weekdayLong, weekdayShort } from "../lib/format";
+import { elev, snow, snowUnit, snowValue, tempUnit, wind } from "../lib/units";
 import type { DailySummary, Resort, ResortForecast } from "../types/forecast";
 import type { AvalancheState } from "../obs/hooks";
 import type { AswsTable } from "../obs/asws";
@@ -109,7 +110,7 @@ function ResortCard({
             {formatCm(forecast?.next5dCm)}
           </div>
           <div className="stat-small">
-            Summit <strong>{forecast?.summitTempC == null ? "—" : `${formatTemp(forecast.summitTempC)}C`}</strong>
+            Summit <strong>{forecast?.summitTempC == null ? "—" : `${formatTemp(forecast.summitTempC)}${tempUnit()}`}</strong>
           </div>
         </div>
       </div>
@@ -118,7 +119,7 @@ function ResortCard({
           ? "Forecast unavailable. Retrying hourly."
           : loading
             ? "Loading the model blend…"
-            : `${resort.summit.elevationM.toLocaleString("en-CA")} m summit · 7 models${updatedText ? ` · ${updatedText}` : ""}`}
+            : `${elev(resort.summit.elevationM)} summit · 7 models${updatedText ? ` · ${updatedText}` : ""}`}
       </div>
     </div>
   );
@@ -127,7 +128,7 @@ function ResortCard({
 function spreadText(d: DailySummary): string {
   if (!d.spreadCm) return "";
   const [lo, hi] = d.spreadCm;
-  return lo === hi ? `models agree on ${lo} cm` : `models ${lo}–${hi} cm`;
+  return lo === hi ? `models agree on ${snow(lo)}` : `models ${snowValue(lo)}–${snow(hi)}`;
 }
 
 function DailySnowChart({
@@ -146,21 +147,29 @@ function DailySnowChart({
       <div className="card__head">
         <h3 className="card__title">Daily snowfall</h3>
         <span className="card__caption" title="Summit snow per day. The thin line on each bar is the range of the individual models. Click a day to see every model.">
-          summit
+          summit · {snowUnit()}
         </span>
       </div>
       {days.length === 0 ? (
-        <div className="bars bars--empty">{status === "error" ? "No forecast" : "Loading…"}</div>
+        status === "error" ? (
+          <div className="bars bars--empty">No forecast</div>
+        ) : (
+          <div className="bars bars--skeleton" aria-label="Loading">
+            {[38, 62, 30, 80, 46, 24, 54].map((h, i) => (
+              <span key={i} className="skeleton" style={{ height: h }} />
+            ))}
+          </div>
+        )
       ) : (
         <div className="bars">
           {days.map((d) => {
             const h = Math.max(6, (d.snowTotalCm / max) * CHART_H);
-            const label = `${weekdayLong(d.date)}: ${d.snowTotalCm} cm (day ${d.snowDayCm} · night ${d.snowNightCm})${
+            const label = `${weekdayLong(d.date)}: ${snow(d.snowTotalCm)} (day ${snowValue(d.snowDayCm)} · night ${snowValue(d.snowNightCm)})${
               d.spreadCm ? `, ${spreadText(d)}` : ""
             }`;
             return (
               <button key={d.date} type="button" className="bar" onClick={() => onOpenDay(d.date)} aria-label={label}>
-                <span className="bar__value">{d.snowTotalCm}</span>
+                <span className="bar__value">{snowValue(d.snowTotalCm)}</span>
                 <span className="bar__fill" style={{ height: h, background: snowBarColor(d.snowTotalCm) }}>
                   {/* Model range as a thin whisker over the bar. */}
                   {d.spreadCm && d.spreadCm[1] > d.spreadCm[0] && (
@@ -177,7 +186,7 @@ function DailySnowChart({
                 <span className="bar__tip" role="tooltip">
                   <strong>{weekdayLong(d.date)}</strong>
                   <span>
-                    day {d.snowDayCm} · night {d.snowNightCm} cm
+                    day {snowValue(d.snowDayCm)} · night {snow(d.snowNightCm)}
                   </span>
                   {d.spreadCm && <span>{spreadText(d)}</span>}
                 </span>
@@ -217,7 +226,16 @@ function NextDaysCard({
     <div className="card next-days">
       <h3 className="card__title">Next 3 days</h3>
       <div className="card__subtitle">{resort.name} summit · days 06–18, nights 18–06</div>
-      {days.length === 0 && <div className="next-days__empty">{status === "error" ? "No forecast" : "Loading…"}</div>}
+      {days.length === 0 &&
+        (status === "error" ? (
+          <div className="next-days__empty">No forecast</div>
+        ) : (
+          <div className="next-days__skeleton" aria-label="Loading">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="skeleton" style={{ height: 52 }} />
+            ))}
+          </div>
+        ))}
       <ul className="next-days__list">
         {days.map((d, i) => (
           <li key={d.date}>
@@ -238,15 +256,15 @@ function NextDaysCard({
                   )}
                 </div>
                 <div className="day-row__meta">
-                  {formatTemp(d.highC)} / {formatTemp(d.lowC)} · {d.windKmh ?? "—"} km/h {d.windDir ?? ""}
+                  {formatTemp(d.highC)} / {formatTemp(d.lowC)} · {wind(d.windKmh)} {d.windDir ?? ""}
                 </div>
               </div>
               <div className="day-row__side">
                 <div className="day-row__snow" style={{ color: snowTextColor(d.snowTotalCm) }}>
-                  {d.snowTotalCm} cm
+                  {snow(d.snowTotalCm)}
                 </div>
                 <div className="day-row__split">
-                  day {d.snowDayCm} · night {d.snowNightCm}
+                  day {snowValue(d.snowDayCm)} · night {snowValue(d.snowNightCm)}
                 </div>
               </div>
             </button>

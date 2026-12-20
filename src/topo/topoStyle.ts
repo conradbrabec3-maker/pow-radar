@@ -8,6 +8,7 @@ import { addProtocol, type ExpressionSpecification, type StyleSpecification } fr
 import mlcontour from "maplibre-contour";
 
 type DemSource = InstanceType<typeof mlcontour.DemSource>;
+import type { UnitSystem } from "../lib/units";
 import { OPENSKIMAP_TILEJSON } from "./skiData";
 
 const TERRARIUM = "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png";
@@ -66,10 +67,15 @@ export const TOPO_LAYERS = {
   lifts: ["ski-lifts", "ski-lift-labels"],
 };
 
-export function buildTopoStyle(): StyleSpecification {
+export function buildTopoStyle(units: UnitSystem = "metric"): StyleSpecification {
+  const feet = units === "imperial";
   const contourTiles = contours().contourProtocolUrl({
     // [minor, index] interval per zoom: §5.3 asks for 50 m / 250 m where they're legible.
-    thresholds: { 10: [200, 1000], 11: [100, 500], 12: [100, 500], 13: [50, 250], 14: [50, 250] },
+    // Imperial: contours are drawn in feet (200 ft / 1,000 ft) rather than relabelling metric lines.
+    ...(feet ? { multiplier: 3.28084 } : {}),
+    thresholds: feet
+      ? { 10: [500, 2500], 11: [400, 2000], 12: [400, 2000], 13: [200, 1000], 14: [200, 1000] }
+      : { 10: [200, 1000], 11: [100, 500], 12: [100, 500], 13: [50, 250], 14: [50, 250] },
     elevationKey: "ele",
     levelKey: "level",
     contourLayer: "contours",
@@ -152,7 +158,7 @@ export function buildTopoStyle(): StyleSpecification {
         filter: [">", ["get", "level"], 0],
         layout: {
           "symbol-placement": "line",
-          "text-field": ["concat", ["to-string", ["get", "ele"]], " m"],
+          "text-field": ["concat", ["to-string", ["get", "ele"]], feet ? " ft" : " m"],
           "text-font": ["Noto Sans Regular"],
           "text-size": 10,
           "symbol-spacing": 320,

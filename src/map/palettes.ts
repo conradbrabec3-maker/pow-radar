@@ -1,4 +1,5 @@
 /** Colour palettes from PROMPT.md §8.3–8.4. Pure data, shared by map layers and legends. */
+import { snowUnit, snowValue, temp, unitSystem } from "../lib/units";
 import type { MapLayerId } from "../types/forecast";
 
 /** Hypsometric tint for the dark winter terrain (§8.3): [elevation m, colour]. */
@@ -67,7 +68,15 @@ export interface LegendSpec {
   items: LegendItem[];
 }
 
-export const LEGENDS: Record<MapLayerId, LegendSpec> = {
+/** Legends in the chosen units (bands stay metric; only labels convert). */
+export function legendFor(layer: MapLayerId): LegendSpec {
+  return legends()[layer];
+}
+
+function legends(): Record<MapLayerId, LegendSpec> {
+  const imperial = unitSystem() === "imperial";
+  const sv = (cm: number) => snowValue(cm);
+  return {
   radar: {
     title: "Radar · snow, mix and rain",
     caption: "now",
@@ -81,27 +90,28 @@ export const LEGENDS: Record<MapLayerId, LegendSpec> = {
     ],
   },
   snowfall: {
-    title: "Expected snowfall · cm",
+    title: `Expected snowfall · ${snowUnit()}`,
     caption: "next 72 h",
     kind: "ramp",
     items: SNOWFALL_BANDS.map(([v, c], i) => ({
-      label: i === SNOWFALL_BANDS.length - 1 ? `${v}+` : String(v),
+      label: i === SNOWFALL_BANDS.length - 1 ? `${sv(v)}+` : sv(v),
       color: c,
     })),
   },
   temperature: {
-    title: "Temperature · °C",
+    title: `Temperature · °${imperial ? "F" : "C"}`,
     caption: "surface",
     kind: "ramp",
-    items: TEMPERATURE_STOPS.map(([v, c]) => ({ label: v > 0 ? `+${v}` : String(v), color: c })),
+    items: TEMPERATURE_STOPS.map(([v, c]) => ({ label: imperial ? temp(v).replace("°", "") : v > 0 ? `+${v}` : String(v), color: c })),
   },
   snowDepth: {
-    title: "Snow depth · cm",
+    title: `Snow depth · ${snowUnit()}`,
     caption: "modelled",
     kind: "ramp",
-    items: SNOW_DEPTH_BANDS.map(([v, c]) => ({ label: String(v), color: c })),
+    items: SNOW_DEPTH_BANDS.map(([v, c]) => ({ label: sv(v), color: c })),
   },
-};
+  };
+}
 
 export const LAYER_LABELS: Record<MapLayerId, string> = {
   radar: "Radar",
