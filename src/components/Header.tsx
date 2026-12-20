@@ -4,6 +4,7 @@ import { LAYER_LABELS } from "../map/palettes";
 import { useCatalog } from "../resorts/useCatalog";
 import { placeLabel, searchIndex, fold, type SkiAreaEntry } from "../resorts/catalog";
 import { distanceKm } from "../obs/asws";
+import { prefetchCurrentView } from "../grid/viewPrefetch";
 import type { MapLayerId, Resort } from "../types/forecast";
 
 const LAYERS: MapLayerId[] = ["radar", "snowfall", "temperature", "snowDepth"];
@@ -142,6 +143,8 @@ export const Header = forwardRef<HTMLInputElement, Props>(function Header(
             type="button"
             className={`pill ${activeLayer === id ? "pill--active" : ""}`}
             aria-pressed={activeLayer === id}
+            // Start loading the forecast grid for this view while the pointer is on the button.
+            onMouseEnter={id === "radar" ? undefined : prefetchCurrentView}
             onClick={() => onLayerChange(id)}
           >
             {LAYER_LABELS[id]}

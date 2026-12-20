@@ -11,6 +11,7 @@ pub fn run() {
             cache::cache_info,
             cache::cache_clear,
             fetch::fetch_text,
+            fetch::fetch_peek,
             store::store_read,
             store::store_write
         ])

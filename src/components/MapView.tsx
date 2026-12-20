@@ -14,6 +14,8 @@ import { ForecastLayer, type ForecastLayerParams } from "../map/forecastLayer";
 import type { RadarFrame } from "../radar/geomet";
 import type { RadarSource } from "../radar/useRadar";
 import type { MapLayerId, Resort } from "../types/forecast";
+import { prefetchCurrentView, setPrefetchView } from "../grid/viewPrefetch";
+import { GRID_MIN_ZOOM } from "../grid/protocol";
 import { MapLegend, type ForecastLegendInfo, type RadarLegendInfo } from "./MapLegend";
 
 interface Props {
@@ -29,6 +31,7 @@ interface Props {
     index: number;
     source: RadarSource | null;
     legend: RadarLegendInfo;
+    playing: boolean;
   };
   /** Filled in by the map so the animation can wait for a frame's tiles before showing it. */
   radarReadyRef: MutableRefObject<((index: number) => boolean) | null>;
@@ -121,8 +124,16 @@ export function MapView({
     const reportView = () => {
       const c = map.getCenter();
       onViewRef.current([c.lng, c.lat], map.getZoom());
+      const b = map.getBounds();
+      setPrefetchView({ bounds: { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }, zoom: map.getZoom() }, GRID_MIN_ZOOM);
     };
     map.on("moveend", reportView);
+    // Load the forecast grid for the opening view in the background, once the radar and resort
+    // forecasts have had a head start, so the first switch to a forecast layer is instant.
+    map.once("idle", () => {
+      reportView();
+      setTimeout(prefetchCurrentView, 4000);
+    });
 
     map.on("load", () => {
       radarLayersRef.current = new RadarLayers(map);
@@ -208,9 +219,9 @@ export function MapView({
   useEffect(() => {
     const layers = radarLayersRef.current;
     if (!styleReady || !layers) return;
-    layers.sync(radar.frames, radar.source, radarVisible, radar.index);
+    layers.sync(radar.frames, radar.source, radarVisible, radar.index, radar.playing);
     radarReadyRef.current = (i: number) => layers.isFrameLoaded(radar.frames, i);
-  }, [styleReady, radar.frames, radar.source, radar.index, radarVisible, radarReadyRef]);
+  }, [styleReady, radar.frames, radar.source, radar.index, radar.playing, radarVisible, radarReadyRef]);
 
   // Forecast grid layer (Phase 4).
   const forecastUrlKey = forecast ? JSON.stringify(forecast) : "";

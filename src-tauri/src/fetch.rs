@@ -38,6 +38,9 @@ pub enum FetchError {
     Network(String),
     #[error("HTTP {0}")]
     Status(u16),
+    /// HTTP 429 with the server's reason, which says which limit (minute, hour, day) was hit.
+    #[error("HTTP 429: {0}")]
+    RateLimited(String),
     #[error("cache error: {0}")]
     Cache(String),
 }
@@ -143,6 +146,10 @@ pub async fn fetch_text_cached(
             .send()
             .await
             .map_err(|e| FetchError::Network(e.to_string()))?;
+        if resp.status().as_u16() == 429 {
+            let reason: String = resp.text().await.unwrap_or_default().chars().take(200).collect();
+            return Err(FetchError::RateLimited(reason));
+        }
         if !resp.status().is_success() {
             return Err(FetchError::Status(resp.status().as_u16()));
         }
@@ -175,6 +182,34 @@ pub async fn fetch_text_cached(
     }
 }
 
+/// The cached copy of `url` if it is younger than `max_age_secs`, without touching the network.
+/// Lets the UI show the last radar frame list at once while a slow server is asked again.
+pub fn peek_cached(cache_dir: PathBuf, url: &str, max_age_secs: u64) -> Result<Option<FetchResult>, FetchError> {
+    check_url(url)?;
+    let path = cache_dir.join("http").join(cache_key(url));
+    Ok(read_cache(&path)
+        .filter(|c| now_ms().saturating_sub(c.fetched_at) < max_age_secs * 1000)
+        .map(|c| FetchResult {
+            from_cache: true,
+            stale: true,
+            ..c
+        }))
+}
+
+/// `invoke("fetch_peek", { url, maxAgeSecs })` from the UI.
+#[tauri::command]
+pub fn fetch_peek<R: Runtime>(
+    app: AppHandle<R>,
+    url: String,
+    max_age_secs: u64,
+) -> Result<Option<FetchResult>, FetchError> {
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| FetchError::Cache(e.to_string()))?;
+    peek_cached(dir, &url, max_age_secs)
+}
+
 /// `invoke("fetch_text", { url, ttlSecs })` from the UI.
 #[tauri::command]
 pub async fn fetch_text<R: Runtime>(
@@ -202,6 +237,24 @@ mod tests {
         assert!(check_url("https://geo.weather.gc.ca.evil.com/").is_err());
         assert!(check_url("https://user@geo.weather.gc.ca/").is_err());
         assert!(check_url("https://geo.weather.gc.ca:8443/").is_err());
+    }
+
+    #[test]
+    fn peek_returns_only_young_cached_copies() {
+        let dir = std::env::temp_dir().join(format!("powradar-peek-{}", now_ms()));
+        let url = "https://geo.weather.gc.ca/geomet?request=GetCapabilities";
+        assert!(peek_cached(dir.clone(), url, 60).unwrap().is_none());
+        let entry = FetchResult {
+            body: "frames".into(),
+            fetched_at: now_ms() - 30_000,
+            from_cache: false,
+            stale: false,
+        };
+        write_cache(&dir.join("http").join(cache_key(url)), &entry).unwrap();
+        assert_eq!(peek_cached(dir.clone(), url, 60).unwrap().unwrap().body, "frames");
+        assert!(peek_cached(dir.clone(), url, 10).unwrap().is_none());
+        assert!(peek_cached(dir.clone(), "https://evil.example.com/", 60).is_err());
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

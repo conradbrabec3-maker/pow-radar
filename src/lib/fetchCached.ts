@@ -4,6 +4,7 @@
  * small in-memory cache. Keep it swappable: the iPhone/PWA plan in §10 depends on this.
  */
 import { invoke } from "@tauri-apps/api/core";
+import { estimateCost, noteRateLimited, record } from "./openMeteoBudget";
 import { isTauri } from "./externalLinks";
 
 export interface FetchResult {
@@ -35,13 +36,34 @@ function devProxy(url: string): string {
 }
 
 export async function fetchText(url: string, ttlSecs: number): Promise<FetchResult> {
+  // Count Open-Meteo calls in the shared per-minute ledger; cached answers are refunded.
+  const openMeteo = url.startsWith("https://api.open-meteo.com/");
+  const refund = openMeteo ? record(estimateCost(url)) : null;
+  // A failed call stays counted: Open-Meteo counts refused requests too.
+  const res = await fetchUncounted(url, ttlSecs).catch((err: unknown) => {
+    if (openMeteo && /\b429\b/.test(String(err))) noteRateLimited(String(err));
+    throw err;
+  });
+  if (res.fromCache) refund?.();
+  return res;
+}
+
+/** The cached copy of `url` if younger than `maxAgeSecs`, without using the network; else null. */
+export async function peekCached(url: string, maxAgeSecs: number): Promise<FetchResult | null> {
+  if (isTauri()) return invoke<FetchResult | null>("fetch_peek", { url, maxAgeSecs }).catch(() => null);
+  const hit = memory.get(url);
+  return hit && Date.now() - hit.fetchedAt < maxAgeSecs * 1000 ? { ...hit, fromCache: true, stale: true } : null;
+}
+
+async function fetchUncounted(url: string, ttlSecs: number): Promise<FetchResult> {
   if (isTauri()) return invoke<FetchResult>("fetch_text", { url, ttlSecs });
 
   const hit = memory.get(url);
   if (hit && Date.now() - hit.fetchedAt < ttlSecs * 1000) return { ...hit, fromCache: true };
   try {
     const res = await fetch(devProxy(url));
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    // Keep the reason of a 429 ("Hourly API request limit exceeded…"): it says when to retry.
+    if (!res.ok) throw new Error(`HTTP ${res.status}${res.status === 429 ? `: ${(await res.text()).slice(0, 200)}` : ""}`);
     const entry: FetchResult = { body: await res.text(), fetchedAt: Date.now(), fromCache: false, stale: false };
     memory.set(url, entry);
     return entry;

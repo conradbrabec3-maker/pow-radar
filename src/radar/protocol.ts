@@ -7,9 +7,16 @@
  */
 import { addProtocol } from "maplibre-gl";
 import { GEOMET_LAYERS, getMapUrl, tileBbox3857 } from "./geomet";
+import { Lru } from "../lib/lru";
 import { recolourTile } from "./recolour";
 
-const SIZE = 256;
+/**
+ * GeoMet tiles are 512 px: its WMS takes 7–10 s per image whatever the size (measured 2026-12-20),
+ * and the webview opens only ~6 connections to one host, so a quarter as many requests fills the
+ * screen several times faster and is kinder to the server (§3.11).
+ */
+export const GEOMET_TILE_SIZE = 512;
+const SIZE = GEOMET_TILE_SIZE;
 let installed = false;
 
 async function loadPixels(url: string, signal: AbortSignal): Promise<Uint8ClampedArray | null> {
@@ -27,11 +34,20 @@ async function loadPixels(url: string, signal: AbortSignal): Promise<Uint8Clampe
 // A fresh bitmap each time: MapLibre may close() the bitmaps it's given.
 const empty = () => createImageBitmap(new ImageData(SIZE, SIZE));
 
+/**
+ * Finished tiles by URL (frame time + tile), so switching back to the radar or replaying the loop
+ * doesn't ask GeoMet again. 1 MB each at 512 px; 48 tiles ≈ 48 MB.
+ * `null` = a tile with no echoes.
+ */
+const done = new Lru<string, ImageData | null>(48);
+
 export function installRadarProtocol(): void {
   if (installed) return;
   installed = true;
 
   addProtocol("powradar-geomet", async (params, abort) => {
+    const hit = done.get(params.url);
+    if (hit !== undefined) return { data: hit ? await createImageBitmap(hit) : await empty() };
     const m = /^powradar-geomet:\/\/(\d+)\/(\d+)\/(\d+)\?(.*)$/.exec(params.url);
     if (!m) throw new Error(`Bad radar tile URL: ${params.url}`);
     const [z, x, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -54,6 +70,7 @@ export function installRadarProtocol(): void {
 
     const out = new ImageData(SIZE, SIZE);
     const any = recolourTile(rate, type, out.data);
+    done.set(params.url, any ? out : null);
     return { data: any ? await createImageBitmap(out) : await empty() };
   });
 }

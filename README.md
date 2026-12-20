@@ -84,8 +84,20 @@ cd src-tauri && cargo test   # Rust tests
 - The blend runs on a lat/lon lattice of about 2.5 points per map tile:
   - 1.1° at the default zoom (z7), down to 0.07° (~6 km) at z11+.
   - Points are grouped in 4×4 blocks: one Open-Meteo request per block, cached 3 h.
-  - Requests go one at a time. After an HTTP 429 the app waits a minute and retries.
-- To stay inside the free limits (600 calls/min, 10 000/day), the grid uses 4 variables and 5 models, about 2 calls per point. It leaves out GEM Global (weight 0.05) and HRDPS West. Resort forecasts still use all 7 models.
+- To stay inside the free limits (600 calls/min, 5 000/hour, 10 000/day), the grid uses 4 variables and 5 models, about 2 calls per point. It leaves out GEM Global (weight 0.05) and HRDPS West. Resort forecasts still use all 7 models.
+- **Call budget** (`src/lib/openMeteoBudget.ts`): every Open-Meteo request is counted in one ledger.
+  - Cost per location is variables × models ÷ 10, so a grid block costs ~32 calls.
+    - Open-Meteo's FAQ doesn't say locations and models count. Testing on 2026-12-20 showed they do: about 8 cold loads used up an hour's 5 000.
+  - The grid may use 480 calls a minute, 4 000 an hour and 8 000 a day. The rest stays free for resort forecasts.
+  - Up to 4 blocks load at once, so a whole view (10–16 blocks) loads in under a second.
+  - After a 429, the app reads the server's reason:
+    - Minute limit: it waits and retries.
+    - Hourly or daily limit: the legend says when the map resumes.
+- **Prefetch:** once the map is idle, or when you hover a forecast layer button, the blocks for the current view load in the background. This happens only if it fits the budget without waiting. Switching layers then takes ~0.1 s.
+- **Radar:**
+  - The last 48 radar tiles stay in memory, so going back to Radar is instant.
+  - GeoMet tiles are requested at 512 px. Its WMS takes 7–18 s per image whatever the size, and it only speaks HTTP/1.1.
+  - The frame list is shown from the disk cache at once. If GeoMet is slow (more than 8 s with nothing on screen), RainViewer fills in until it answers.
 - `src/grid/protocol.ts` draws each tile from the DEM tile under it. For every pixel, `src/grid/downscale.ts` moves the four surrounding lattice points to that pixel's elevation:
   - **Temperature:** adjusted by −6.5 °C/km.
   - **Snowfall:** snow fraction and snow-to-liquid ratio are recomputed with the adjusted temperature, so peaks get snow while valleys get rain.

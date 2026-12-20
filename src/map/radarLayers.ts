@@ -7,6 +7,7 @@ import type { Map as MLMap } from "maplibre-gl";
 import type { RadarFrame } from "../radar/geomet";
 import type { RadarSource } from "../radar/useRadar";
 import { RAINVIEWER_MAX_ZOOM } from "../radar/rainviewer";
+import { GEOMET_TILE_SIZE } from "../radar/protocol";
 
 const PREFIX = "radar-";
 const OPACITY = 0.85;
@@ -28,7 +29,11 @@ export class RadarLayers {
     return PREFIX + frame.key;
   }
 
-  sync(frames: RadarFrame[], source: RadarSource | null, visible: boolean, index: number): void {
+  /**
+   * `playing`: preload the next frame only while the loop plays. When paused it would compete with
+   * the frame on screen for GeoMet's slow WMS.
+   */
+  sync(frames: RadarFrame[], source: RadarSource | null, visible: boolean, index: number, playing = false): void {
     const map = this.map;
     const wanted = new Set(frames.map((f) => this.idFor(f)));
 
@@ -45,13 +50,14 @@ export class RadarLayers {
     frames.forEach((frame, i) => {
       const id = this.idFor(frame);
       const isCurrent = visible && i === index;
-      const isNext = visible && n > 1 && i === (index + 1) % n;
+      const isNext = visible && playing && n > 1 && i === (index + 1) % n;
       if (!map.getSource(id)) {
         if (!isCurrent && !isNext) return; // created lazily when first needed
         map.addSource(id, {
           type: "raster",
           tiles: [frame.tiles],
-          tileSize: 256,
+          // GeoMet: fewer, bigger tiles (see radar/protocol.ts). RainViewer serves 256-px tiles.
+          tileSize: source === "rainviewer" ? 256 : GEOMET_TILE_SIZE,
           maxzoom: source === "rainviewer" ? RAINVIEWER_MAX_ZOOM : 12,
           attribution: source ? ATTRIBUTION[source] : undefined,
         });

@@ -45,9 +45,20 @@ function dayClock(t: number): string {
   return new Date(t).toLocaleString("en-CA", { weekday: "short", hour: "numeric", timeZone: DISPLAY_TZ });
 }
 
+function clockTime(t: number): string {
+  return new Date(t).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: DISPLAY_TZ });
+}
+
 function useGridStatus(): GridStatus {
   const [s, set] = useState(gridStatus);
   useEffect(() => onGridStatus(set), []);
+  // A free-tier limit ends on its own: re-read the status then so the legend clears.
+  const until = s.limited?.until;
+  useEffect(() => {
+    if (!until) return;
+    const t = setTimeout(() => set(gridStatus()), Math.max(0, until - Date.now()) + 100);
+    return () => clearTimeout(t);
+  }, [until]);
   return s;
 }
 
@@ -228,8 +239,12 @@ export default function App() {
     status:
       viewZoom < GRID_MIN_ZOOM
         ? "Zoom in to see the forecast"
-        : grid.loading > 0
-          ? "Loading model grid…"
+        : grid.limited && grid.limited.kind !== "minute"
+          ? `Free Open-Meteo ${grid.limited.kind === "day" ? "daily" : "hourly"} limit reached. More of the map loads after ${grid.limited.kind === "day" ? dayClock(grid.limited.until) : clockTime(grid.limited.until)}`
+          : grid.loading > grid.waiting
+            ? "Loading model grid…"
+            : grid.waiting > 0
+              ? "More of the grid loads within a minute (free-API limit)"
           : grid.failed > 0 && grid.loaded === 0
             ? "Forecast grid unavailable. Retrying when you move the map."
             : `${ago(grid.fetchedAt) ?? ""}${grid.stale ? " · offline" : ""}`,
@@ -358,7 +373,7 @@ export default function App() {
             activeLayer={activeLayer}
             flyToken={flyToken}
             onSelectResort={setSelectedId}
-            radar={{ frames: radar.frames, index: radarIndex, source: radar.source, legend: radarLegend }}
+            radar={{ frames: radar.frames, index: radarIndex, source: radar.source, legend: radarLegend, playing: radarPlaying }}
             radarReadyRef={radarReadyRef}
             onViewChange={(center, zoom) => {
               setViewCenter(center);

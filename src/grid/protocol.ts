@@ -23,6 +23,7 @@ import {
   type PointSeries,
   type RGB,
 } from "./downscale";
+import { Lru } from "../lib/lru";
 import { ensureBlock, getPoint } from "./gridStore";
 
 const SIZE = 256;
@@ -36,7 +37,13 @@ const TEMPERATURE = temperatureBands(TEMPERATURE_STOPS.map(([v, c]) => [v, hexTo
 
 export type GridLayer = "snowfall" | "temperature" | "snowDepth";
 
+/** Decoded DEM tiles (256 KB each), so changing layer or time doesn't re-download and re-decode them. */
+const demCache = new Lru<string, Float32Array>(96);
+
 async function loadDem(z: number, x: number, y: number, signal: AbortSignal): Promise<Float32Array> {
+  const key = `${z}/${x}/${y}`;
+  const hit = demCache.get(key);
+  if (hit) return hit;
   const res = await fetch(`${DEM_URL}/${z}/${x}/${y}.png`, { signal });
   if (!res.ok) throw new Error(`DEM tile ${z}/${x}/${y}: HTTP ${res.status}`);
   const bmp = await createImageBitmap(await res.blob());
@@ -46,6 +53,7 @@ async function loadDem(z: number, x: number, y: number, signal: AbortSignal): Pr
   const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
   const out = new Float32Array(SIZE * SIZE);
   for (let k = 0; k < out.length; k++) out[k] = terrariumElevation(px[4 * k], px[4 * k + 1], px[4 * k + 2]);
+  demCache.set(key, out);
   return out;
 }
 
