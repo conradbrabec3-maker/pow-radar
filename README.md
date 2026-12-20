@@ -20,6 +20,13 @@ Personal, free snow-forecast desktop app (Tauri 2 + React + TypeScript + MapLibr
   - App icon, manual refresh, offline banner, loading skeletons and crash screen.
   - Installable macOS app.
 
+- **7-day outlook:**
+  - The resort panel's outlook chart has Snow, Temp, Wind and Depth tabs.
+    - The bar shows the blend.
+    - The thin line and the small numbers show the low–high range across the individual models: the "low guess" and "high guess".
+  - The day list can show all 7 days. Click a day for every model's snow, high, low, wind and depth.
+  - The map sliders reach 7 days: temperature and snow depth up to +7 d, and snowfall up to "next 7 days".
+
 ## Install the app
 
 ```bash
@@ -71,6 +78,11 @@ cd src-tauri && cargo test   # Rust tests
   - It decides snow vs rain from the blended temperature and freezing level.
   - It converts water to snow with the temperature-based snow-to-liquid ratio, including the optional wind tweak.
 - `src/blend/daily.ts` builds the days in each resort's own time zone: days 06–18, nights 18–06, condition text, model range and confidence.
+  - **Low–high ranges** (7-day outlook):
+    - Each model's own daily snow total, high, low, daytime wind and end-of-day snow depth, taken from its raw hourly values.
+    - The range is the lowest to the highest model. It is only shown when at least 2 models cover at least 90 % of the day.
+    - Past day 2, HRDPS drops out; past day 3.5, GEM Regional does. Days 4–7 therefore rest on GEM Global, ECMWF, GFS and ICON.
+    - These are deterministic models, not an ensemble. The range shows how far they disagree, not a calibrated probability.
 - **To change the weights,** edit `src/blend/weights.json`. **To change resorts,** edit `src/data/resorts.json`.
 - **Model IDs** were checked against the live API on 2026-12-19; `src/blend/models.ts` notes the details:
   - It uses `ecmwf_ifs` (9 km) instead of the brief's `ecmwf_ifs025`.

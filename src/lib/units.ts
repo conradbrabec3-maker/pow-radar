@@ -58,6 +58,15 @@ export function wind(kmh: number | null | undefined, u: UnitSystem = current): s
   return u === "metric" ? `${Math.round(kmh)} km/h` : `${Math.round(kmh / KM_PER_MI)} mph`;
 }
 
+/** Wind number without the unit, for compact places. */
+export function windValue(kmh: number, u: UnitSystem = current): string {
+  return wind(kmh, u).replace(/ (km\/h|mph)$/, "");
+}
+
+export function windUnit(u: UnitSystem = current): "km/h" | "mph" {
+  return u === "metric" ? "km/h" : "mph";
+}
+
 /** Distance, e.g. "42 km" / "26 mi"; under 10 with one decimal. */
 export function dist(km: number | null | undefined, u: UnitSystem = current): string {
   if (km === null || km === undefined || Number.isNaN(km)) return "—";

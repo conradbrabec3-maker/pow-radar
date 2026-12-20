@@ -32,12 +32,15 @@ import type { MapLayerId, Resort, ResortForecast } from "./types/forecast";
 const SEED = resortSeed.resorts as Resort[];
 const DEFAULT_ID = resortSeed.defaultResortId;
 
-/** Forecast-layer slider steps (hours ahead): temperature / snow depth at that time. */
-const FORECAST_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72];
-const FORECAST_LABELS = FORECAST_STEPS.map((h) => (h === 0 ? "Now" : `+${h}h`));
-/** Snowfall slider: accumulation over the next N hours (§5.2: next 24/48/72 h selectable). */
-const SNOWFALL_STEPS = [6, 12, 24, 36, 48, 72];
-const SNOWFALL_LABELS = SNOWFALL_STEPS.map((h) => `next ${h} h`);
+/**
+ * Forecast-layer slider steps (hours ahead): temperature / snow depth at that time. Every 6 h for
+ * three days, then every 12 h out to a week (the 7-day outlook).
+ */
+const FORECAST_STEPS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 96, 108, 120, 132, 144, 156, 168];
+const FORECAST_LABELS = FORECAST_STEPS.map((h) => (h === 0 ? "Now" : h > 72 && h % 24 === 0 ? `+${h / 24}d` : `+${h}h`));
+/** Snowfall slider: accumulation over the next N hours (§5.2: next 24/48/72 h, now out to 7 days). */
+const SNOWFALL_STEPS = [6, 12, 24, 36, 48, 72, 96, 120, 168];
+const SNOWFALL_LABELS = SNOWFALL_STEPS.map((h) => (h > 72 ? `next ${h / 24} days` : `next ${h} h`));
 const SNOWFALL_DEFAULT = SNOWFALL_STEPS.indexOf(24);
 const HOUR = 3_600_000;
 

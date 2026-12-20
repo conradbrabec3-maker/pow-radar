@@ -1530,3 +1530,119 @@ h3 {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* 7-day outlook (metric tabs, model low–high lines) */
+.outlook__tabs {
+  margin-top: 10px;
+}
+
+.segmented--small button {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.outlook__cols {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.outlook__col {
+  height: auto;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.outlook__plot {
+  position: relative;
+  width: 100%;
+}
+
+.outlook__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 4px;
+}
+
+.outlook__col:hover .outlook__fill {
+  filter: brightness(1.12);
+}
+
+.outlook__sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.outlook__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.outlook__foot strong {
+  color: var(--text-strong);
+}
+
+.next-days__more {
+  margin-top: 6px;
+  align-self: flex-start;
+}
+
+.link-button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.breakdown-table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown-table th,
+.breakdown-table td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.breakdown-table th[scope="row"],
+.breakdown-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.breakdown-table thead th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.breakdown-table__blend {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.outlook__value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  line-height: 14px;
+}

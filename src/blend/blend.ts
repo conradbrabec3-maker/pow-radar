@@ -156,11 +156,20 @@ export interface BlendedHour extends HourlyPoint {
   rainMm: number;
 }
 
+/** One model's own hourly values, for the low–high ranges in the 7-day outlook. */
+export interface ModelHourly {
+  tempC: Series;
+  windKmh: Series;
+  snowDepthM: Series;
+}
+
 export interface BlendedPoint {
   elevationM: number;
   hourly: BlendedHour[];
   /** Each model's own snowfall per hour (cm), using the same SLR logic (§6.6 model spread). */
   modelSnow: Partial<Record<ModelId, Series>>;
+  /** Each model's own temperature, wind and snow depth per hour (raw, not blended). */
+  modelHourly: Partial<Record<ModelId, ModelHourly>>;
 }
 
 function valuesAt(data: PointData, v: HourlyVariable, i: number) {
@@ -178,6 +187,15 @@ export function blendPoint(data: PointData, cfg: WeightConfig, nowMs: number, op
   const windAdjust = opts.windAdjust ?? true;
   const modelSnow: Partial<Record<ModelId, Series>> = {};
   for (const m of MODELS) if (data.models[m]?.precipitation) modelSnow[m] = [];
+  const modelHourly: Partial<Record<ModelId, ModelHourly>> = {};
+  for (const m of MODELS) {
+    const d = data.models[m];
+    if (!d) continue;
+    const n = data.times.length;
+    const pick = (v: HourlyVariable): Series => d[v] ?? new Array<number | null>(n).fill(null);
+    // Snow depth is filled per hour below, after dropping false zeros (`plausibleDepths`).
+    modelHourly[m] = { tempC: pick("temperature_2m"), windKmh: pick("wind_speed_10m"), snowDepthM: [] };
+  }
 
   const hourly = data.times.map((t, i): BlendedHour => {
     const w = leadWeights(cfg, (t - nowMs) / 3_600_000);
@@ -186,6 +204,8 @@ export function blendPoint(data: PointData, cfg: WeightConfig, nowMs: number, op
     const fls = valuesAt(data, "freezing_level_height", i);
     const winds = valuesAt(data, "wind_speed_10m", i);
     const gusts = valuesAt(data, "wind_gusts_10m", i);
+    const depths = plausibleDepths(valuesAt(data, "snow_depth", i));
+    for (const m of Object.keys(modelHourly) as ModelId[]) modelHourly[m]!.snowDepthM.push(depths[m] ?? null);
 
     const T = weightedMean(temps, w);
     const P = weightedMean(precips, w);
@@ -221,12 +241,32 @@ export function blendPoint(data: PointData, cfg: WeightConfig, nowMs: number, op
       windDirDeg: weightedDirection(valuesAt(data, "wind_direction_10m", i), winds, w),
       freezingLevelM: FL,
       cloudCover: weightedMean(valuesAt(data, "cloud_cover", i), w),
-      snowDepthM: weightedMean(valuesAt(data, "snow_depth", i), w),
+      snowDepthM: weightedMean(depths, w),
       rainMm: P !== null && frac !== null ? P * (1 - frac) : 0,
     };
   });
 
-  return { elevationM: z, hourly, modelSnow };
+  return { elevationM: z, hourly, modelSnow, modelHourly };
+}
+
+/**
+ * Drop a model's snow depth of exactly 0 when the other models agree there is snow on the ground
+ * (median ≥ 10 cm). `gfs_seamless` is HRRR for its first ~48 h, and HRRR returns 0 depth over the
+ * Canadian Rockies (seen at Lake Louise, 2026-12-19: 0 m while the other six models said 0.27–0.49 m),
+ * which would drag the blend down and fake a "0" low guess.
+ */
+export function plausibleDepths(values: Partial<Record<ModelId, number | null>>): Partial<Record<ModelId, number | null>> {
+  const out = { ...values };
+  for (const m of Object.keys(values) as ModelId[]) {
+    if (values[m] !== 0) continue;
+    const others = (Object.keys(values) as ModelId[])
+      .filter((k) => k !== m)
+      .map((k) => values[k])
+      .filter((v): v is number => v !== null && v !== undefined)
+      .sort((a, b) => a - b);
+    if (others.length >= 2 && others[Math.floor(others.length / 2)] >= 0.1) out[m] = null;
+  }
+  return out;
 }
 
 /** Sum of snow (cm) for hours ending in (fromMs, toMs]. */

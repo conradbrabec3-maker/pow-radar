@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   blendPoint,
   hourlySnowCm,
+  plausibleDepths,
   leadWeights,
   precipTypeOf,
   snowFraction,
@@ -13,7 +14,7 @@ import {
   weightedMean,
   type WeightConfig,
 } from "./blend";
-import { addDays, classifyHour, compass, conditionText, confidenceOf, localParts, summarizeDays } from "./daily";
+import { addDays, classifyHour, compass, conditionText, confidenceOf, localParts, rangeOf, summarizeDays, weekSummary } from "./daily";
 import { buildResortForecast, DEFAULT_WEIGHTS } from "./forecast";
 import { forecastUrl, parseForecastResponse, parseLocalTime, type PointData } from "./openMeteo";
 import type { Resort } from "../types/forecast";
@@ -216,7 +217,11 @@ describe("totals and daily summaries", () => {
     const days = summarizeDays(point, "Etc/GMT+6", now);
     expect(days.map((d) => d.date)).toEqual(["2026-12-19", "2026-12-20"]);
     expect(days[0]).toMatchObject({ snowDayCm: 12, snowNightCm: 12, snowTotalCm: 24, condition: "Heavy snow" });
-    expect(days[0].modelTotals).toEqual([{ model: "ecmwf_ifs", name: "ECMWF IFS", totalCm: 24 }]);
+    expect(days[0].modelTotals).toEqual([
+      { model: "ecmwf_ifs", name: "ECMWF IFS", totalCm: 24, highC: -3, lowC: -3, windKmh: 20, depthCm: null },
+    ]);
+    // One model is not a range.
+    expect(days[0].highRangeC).toBeUndefined();
   });
   it("drops days with too few hours", () => {
     const short = blendPoint(synthetic("2026-12-19T12:00:00Z", 30, () => ({ p: 0, t: -3 })), DEFAULT_WEIGHTS, now);
@@ -295,10 +300,71 @@ describe("Open-Meteo fixture (Lake Louise, recorded 2026-12-19)", () => {
     expect(fc.daily[3].modelTotals?.find((m) => m.model === "gem_hrdps_continental")?.totalCm).toBeNull();
   });
 
+  it("gives a low–high range for every metric through day 7", () => {
+    const fc = buildResortForecast(resort, summit, base, now, { fetchedAt: now, stale: false });
+    for (const d of fc.daily.slice(0, 7)) {
+      const inside = (v: number | null, r?: [number, number]) => {
+        expect(r).toBeDefined();
+        expect(r![0]).toBeLessThanOrEqual(r![1]);
+        // The blend is a weighted mean of the models, so it sits inside their range.
+        if (v !== null) {
+          expect(v).toBeGreaterThanOrEqual(r![0] - 0.5);
+          expect(v).toBeLessThanOrEqual(r![1] + 0.5);
+        }
+      };
+      inside(null, d.highRangeC);
+      inside(null, d.lowRangeC);
+      inside(d.windKmh, d.windRangeKmh);
+      expect(d.spreadCm).toBeDefined();
+      // At least ECMWF, GFS, GEM Global and ICON reach day 7.
+      expect(d.modelTotals!.filter((m) => m.highC !== null).length).toBeGreaterThanOrEqual(3);
+    }
+    const week = weekSummary(fc.daily);
+    expect(week.days).toBe(7);
+    expect(week.totalCm).toBe(fc.daily.slice(0, 7).reduce((s, d) => s + d.snowTotalCm, 0));
+    expect(week.rangeCm).toBeDefined();
+  });
+
   it("builds a request URL with every point, model and variable", () => {
     const url = new URL(forecastUrl([resort.summit, resort.base]));
     expect(url.searchParams.get("elevation")).toBe("2637,1646");
     expect(url.searchParams.get("models")).toContain("gem_hrdps_continental");
     expect(url.searchParams.get("timezone")).toBe("GMT");
+  });
+});
+
+describe("ranges", () => {
+  it("needs two values", () => {
+    expect(rangeOf([3, null, 1, 7])).toEqual([1, 7]);
+    expect(rangeOf([3, null])).toBeUndefined();
+  });
+  it("sums a week only over models that cover every day", () => {
+    const day = (cm: number, a: number | null, b: number | null) => ({
+      date: "2026-12-20",
+      snowDayCm: cm,
+      snowNightCm: 0,
+      snowTotalCm: cm,
+      highC: 0,
+      lowC: 0,
+      windKmh: 0,
+      windDir: null,
+      condition: "",
+      modelTotals: [
+        { model: "a", name: "A", totalCm: a },
+        { model: "b", name: "B", totalCm: b },
+        { model: "c", name: "C", totalCm: 4 },
+      ],
+    });
+    // Model b drops out on day 2, so the range is A's total (3) to C's (8).
+    expect(weekSummary([day(5, 1, 9), day(4, 2, null)], 7)).toEqual({ days: 2, totalCm: 9, rangeCm: [3, 8] });
+  });
+});
+
+describe("snow depth sanity", () => {
+  it("drops a lone zero when the other models have snow on the ground", () => {
+    expect(plausibleDepths({ gfs_seamless: 0, ecmwf_ifs: 0.49, gem_global: 0.44, icon_seamless: 0.35 }).gfs_seamless).toBeNull();
+    // Bare ground everywhere, or too few other models to judge: keep the zero.
+    expect(plausibleDepths({ gfs_seamless: 0, ecmwf_ifs: 0.02, gem_global: 0 }).gfs_seamless).toBe(0);
+    expect(plausibleDepths({ gfs_seamless: 0, ecmwf_ifs: 0.5 }).gfs_seamless).toBe(0);
   });
 });

@@ -81,6 +81,12 @@ export interface ModelDayTotal {
   name: string;
   /** Null when the model doesn't cover (most of) the day. */
   totalCm: number | null;
+  highC: number | null;
+  lowC: number | null;
+  /** Mean daytime (06–18) wind. */
+  windKmh: number | null;
+  /** Snow on the ground at the end of the forecast day. */
+  depthCm: number | null;
 }
 
 export interface DailyDetail extends DailySummary {
@@ -99,7 +105,24 @@ interface Acc {
   dayDir: Array<{ d: number; s: number }>;
   cloudEarly: number[];
   cloudLate: number[];
-  model: Partial<Record<ModelId, { sum: number; n: number }>>;
+  dayHours: number;
+  depthM: number | null;
+  model: Partial<Record<ModelId, ModelAcc>>;
+}
+
+interface ModelAcc {
+  sum: number;
+  n: number;
+  temps: number[];
+  dayWind: number[];
+  /** Snow depth at the latest hour of the day seen so far, and whether that hour had a value. */
+  depthM: number | null;
+}
+
+/** [min, max] of the values, or undefined with fewer than 2 (one model is not a range). */
+export function rangeOf(xs: Array<number | null | undefined>): [number, number] | undefined {
+  const v = xs.filter((x): x is number => x !== null && x !== undefined && !Number.isNaN(x));
+  return v.length >= 2 ? [Math.min(...v), Math.max(...v)] : undefined;
 }
 
 function mean(xs: number[]): number | null {
@@ -131,7 +154,7 @@ export function summarizeDays(point: BlendedPoint, timeZone: string, nowMs: numb
     if (date < today) return;
     let a = acc.get(date);
     if (!a) {
-      a = { hours: 0, day: 0, night: 0, rain: 0, temps: [], dayWind: [], dayDir: [], cloudEarly: [], cloudLate: [], model: {} };
+      a = { hours: 0, day: 0, night: 0, rain: 0, temps: [], dayWind: [], dayDir: [], cloudEarly: [], cloudLate: [], dayHours: 0, depthM: null, model: {} };
       acc.set(date, a);
     }
     a.hours++;
@@ -140,18 +163,28 @@ export function summarizeDays(point: BlendedPoint, timeZone: string, nowMs: numb
     else a.night += snow;
     a.rain += h.rainMm;
     if (h.temperatureC !== null) a.temps.push(h.temperatureC);
+    a.depthM = h.snowDepthM;
     if (part === "day") {
+      a.dayHours++;
       if (h.windKmh !== null) a.dayWind.push(h.windKmh);
       if (h.windDirDeg !== null) a.dayDir.push({ d: h.windDirDeg, s: h.windKmh ?? 1 });
     }
     if (h.cloudCover !== null) (a.hours <= 12 ? a.cloudEarly : a.cloudLate).push(h.cloudCover);
-    for (const m of Object.keys(point.modelSnow) as ModelId[]) {
-      const v = point.modelSnow[m]![i];
-      const mm = (a.model[m] ??= { sum: 0, n: 0 });
+    const models = new Set([...Object.keys(point.modelSnow), ...Object.keys(point.modelHourly ?? {})]) as Set<ModelId>;
+    for (const m of models) {
+      const mm = (a.model[m] ??= { sum: 0, n: 0, temps: [], dayWind: [], depthM: null });
+      const v = point.modelSnow[m]?.[i];
       if (v !== null && v !== undefined) {
         mm.sum += v;
         mm.n++;
       }
+      const mh = point.modelHourly?.[m];
+      if (!mh) continue;
+      const t = mh.tempC[i];
+      if (t !== null && t !== undefined) mm.temps.push(t);
+      const w = mh.windKmh[i];
+      if (part === "day" && w !== null && w !== undefined) mm.dayWind.push(w);
+      mm.depthM = mh.snowDepthM[i] ?? null;
     }
   });
 
@@ -163,8 +196,18 @@ export function summarizeDays(point: BlendedPoint, timeZone: string, nowMs: numb
     const total = day + night;
     const modelTotals: ModelDayTotal[] = (Object.keys(a.model) as ModelId[]).map((m) => {
       const mm = a.model[m]!;
-      // A model that ends part-way through the day would under-count it; leave it out.
-      return { model: m, name: MODEL_NAMES[m], totalCm: mm.n >= a.hours * 0.9 ? Math.round(mm.sum) : null };
+      // A model that ends part-way through the day would under-count it (or miss the coldest
+      // hours); leave it out of that number.
+      const covers = mm.temps.length >= a.hours * 0.9;
+      return {
+        model: m,
+        name: MODEL_NAMES[m],
+        totalCm: mm.n >= a.hours * 0.9 ? Math.round(mm.sum) : null,
+        highC: covers ? Math.max(...mm.temps) : null,
+        lowC: covers ? Math.min(...mm.temps) : null,
+        windKmh: a.dayHours && mm.dayWind.length >= a.dayHours * 0.9 ? Math.round(mean(mm.dayWind)!) : null,
+        depthCm: covers && mm.depthM !== null ? Math.round(mm.depthM * 100) : null,
+      };
     });
     const valid = modelTotals.map((x) => x.totalCm).filter((x): x is number => x !== null);
     const spread: [number, number] | undefined = valid.length ? [Math.min(...valid), Math.max(...valid)] : undefined;
@@ -181,10 +224,41 @@ export function summarizeDays(point: BlendedPoint, timeZone: string, nowMs: numb
       condition: conditionText(a.day + a.night, a.rain, mean(a.cloudEarly), mean(a.cloudLate)),
       spreadCm: spread,
       confidence: spread && valid.length >= 2 ? confidenceOf(a.day + a.night, spread[0], spread[1]) : null,
+      highRangeC: rangeOf(modelTotals.map((x) => x.highC)),
+      lowRangeC: rangeOf(modelTotals.map((x) => x.lowC)),
+      windRangeKmh: rangeOf(modelTotals.map((x) => x.windKmh)),
+      depthCm: a.depthM === null ? null : Math.round(a.depthM * 100),
+      depthRangeCm: rangeOf(modelTotals.map((x) => x.depthCm)),
       rainMm: a.rain,
       modelTotals,
     });
     if (out.length >= maxDays) break;
   }
   return out;
+}
+
+export interface WeekSummary {
+  days: number;
+  totalCm: number;
+  /** Low–high of the models that cover every one of those days. */
+  rangeCm?: [number, number];
+}
+
+/** Snow total over the first `n` forecast days, with the range of the models' own totals. */
+export function weekSummary(days: DailySummary[], n = 7): WeekSummary {
+  const week = days.slice(0, n);
+  const totals = new Map<string, number | null>();
+  for (const d of week) {
+    for (const m of d.modelTotals ?? []) {
+      const prev = totals.has(m.model) ? totals.get(m.model)! : 0;
+      totals.set(m.model, prev === null || m.totalCm === null ? null : prev + m.totalCm);
+    }
+  }
+  // A model missing from any day can't give a week total.
+  for (const m of totals.keys()) if (week.some((d) => !d.modelTotals?.some((x) => x.model === m))) totals.set(m, null);
+  return {
+    days: week.length,
+    totalCm: week.reduce((s, d) => s + d.snowTotalCm, 0),
+    rangeCm: rangeOf([...totals.values()]),
+  };
 }

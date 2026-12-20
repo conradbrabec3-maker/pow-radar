@@ -57,8 +57,23 @@ export interface DailySummary {
   spreadCm?: [number, number];
   /** §6.6 confidence from the model spread. */
   confidence?: "high" | "medium" | "low" | null;
-  /** Each model's own total for the day, for the model breakdown view. */
-  modelTotals?: Array<{ model: string; name: string; totalCm: number | null }>;
+  /** Each model's own numbers for the day, for the model breakdown view (null: model doesn't cover the day). */
+  modelTotals?: Array<{
+    model: string;
+    name: string;
+    totalCm: number | null;
+    highC?: number | null;
+    lowC?: number | null;
+    windKmh?: number | null;
+    depthCm?: number | null;
+  }>;
+  /** Low–high across the models (§6.6 spread), for the 7-day outlook. Absent with < 2 models. */
+  highRangeC?: [number, number];
+  lowRangeC?: [number, number];
+  windRangeKmh?: [number, number];
+  /** Modelled snow on the ground at the end of the forecast day (06:00 next morning), and its range. */
+  depthCm?: number | null;
+  depthRangeCm?: [number, number];
 }
 
 export interface ModelSeries {

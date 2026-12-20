@@ -85,7 +85,9 @@ export const GRID_VARIABLES: HourlyVariable[] = ["temperature_2m", "precipitatio
  * Open-Meteo counts each location (and every 10 variables) as an API call, so grid requests are
  * small blocks, cached for hours, and only made while a forecast layer is shown.
  */
-export function gridUrl(points: Array<{ lon: number; lat: number }>, days = 4): string {
+// 8 days (from 00:00 UTC today) always covers now + 168 h, the end of the map's 7-day slider.
+// Open-Meteo only charges extra beyond 2 weeks, so this costs the same as 4 days.
+export function gridUrl(points: Array<{ lon: number; lat: number }>, days = 8): string {
   const q = new URLSearchParams({
     latitude: points.map((p) => p.lat.toFixed(4)).join(","),
     longitude: points.map((p) => p.lon.toFixed(4)).join(","),
