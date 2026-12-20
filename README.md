@@ -104,7 +104,7 @@ cd src-tauri && cargo test   # Rust tests
   - Up to 4 blocks load at once, so a whole view (10–16 blocks) loads in under a second.
   - After a 429, the app reads the server's reason:
     - Minute limit: it waits and retries.
-    - Hourly or daily limit: the legend says when the map resumes.
+    - Hourly or daily limit: these windows roll and the server doesn't say when they free up. The app tries again after 15 min (hourly) or 2 h (daily), and the legend says when.
 - **Prefetch:** once the map is idle, or when you hover a forecast layer button, the blocks for the current view load in the background. This happens only if it fits the budget without waiting. Switching layers then takes ~0.1 s.
 - **Radar:**
   - The last 48 radar tiles stay in memory, so going back to Radar is instant.

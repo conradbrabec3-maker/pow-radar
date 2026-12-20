@@ -36,13 +36,13 @@ describe("grid request budget", () => {
 
 describe("429 reasons", () => {
   const t = Date.UTC(2026, 11, 20, 21, 14, 0);
-  it("waits a minute, to the next hour, or to UTC midnight", () => {
+  it("waits a minute, 15 minutes or 2 hours (the windows roll)", () => {
     expect(retryAfter("HTTP 429: Minutely API request limit exceeded", t)).toEqual({ until: t + 61_000, kind: "minute" });
     expect(retryAfter('HTTP 429: {"reason":"Hourly API request limit exceeded. Please try again in the next hour."}', t)).toEqual({
-      until: Date.UTC(2026, 11, 20, 22, 0, 30),
+      until: t + 15 * 60_000,
       kind: "hour",
     });
-    expect(retryAfter("HTTP 429: Daily API request limit exceeded", t).until).toBe(Date.UTC(2026, 11, 21, 0, 1, 0));
+    expect(retryAfter("HTTP 429: Daily API request limit exceeded", t)).toEqual({ until: t + 2 * 3_600_000, kind: "day" });
     expect(retryAfter("HTTP 429", t).kind).toBe("minute");
   });
 });

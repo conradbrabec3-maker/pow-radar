@@ -243,7 +243,7 @@ export default function App() {
       viewZoom < GRID_MIN_ZOOM
         ? "Zoom in to see the forecast"
         : grid.limited && grid.limited.kind !== "minute"
-          ? `Free Open-Meteo ${grid.limited.kind === "day" ? "daily" : "hourly"} limit reached. More of the map loads after ${grid.limited.kind === "day" ? dayClock(grid.limited.until) : clockTime(grid.limited.until)}`
+          ? `Free Open-Meteo ${grid.limited.kind === "day" ? "daily" : "hourly"} limit reached. Trying again at ${grid.limited.kind === "day" ? dayClock(grid.limited.until) : clockTime(grid.limited.until)}`
           : grid.loading > grid.waiting
             ? "Loading model grid…"
             : grid.waiting > 0

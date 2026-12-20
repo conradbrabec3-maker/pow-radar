@@ -97,12 +97,13 @@ export function waitFor(cost: number, windows: Record<LimitKind, Window>, now = 
 
 /**
  * Pure: when to try again after a 429, from Open-Meteo's reason text ("Minutely / Hourly / Daily API
- * request limit exceeded…"). Hourly and daily limits are taken as clock windows (the message says
- * "in the next hour"), so the retry is just after the next hour or UTC midnight.
+ * request limit exceeded…"). The windows roll rather than reset on the clock (on 2026-12-20 an
+ * hourly 429 at 21:12 UTC was still refused at 22:01), and the server doesn't say when they free
+ * up, so retry after 15 min (hourly) or 2 h (daily) and back off again if still refused.
  */
 export function retryAfter(reason: string, now: number): { until: number; kind: LimitKind } {
-  if (/daily/i.test(reason)) return { until: Math.floor(now / DAY) * DAY + DAY + MINUTE, kind: "day" };
-  if (/hourly/i.test(reason)) return { until: Math.floor(now / HOUR) * HOUR + HOUR + 30_000, kind: "hour" };
+  if (/daily/i.test(reason)) return { until: now + 2 * HOUR, kind: "day" };
+  if (/hourly/i.test(reason)) return { until: now + 15 * MINUTE, kind: "hour" };
   return { until: now + 61_000, kind: "minute" };
 }
 
