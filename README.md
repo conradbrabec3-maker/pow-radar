@@ -135,7 +135,7 @@ cd src-tauri && cargo test   # Rust tests
 - **Avalanche danger:** from `avcan-services-api.prod.avalanche.ca/forecasts/en/products/point`, cached 1 h. Shows today's alpine / treeline / below-treeline rating, with a link to the full forecast. The card is hidden where there is no forecast, such as the US.
 - **Observed snow depth:** from BC's hourly `SD.csv`, cached 1 h. Shows the nearest reporting station within 60 km and its 24 h change. The same data draws the station dots on the Snow depth layer.
 - **Powder alerts:** for favourites. The threshold is set per resort in the panel (default 15 cm). Each storm gets one desktop notification; a resort re-arms once its next-24 h total falls below half the threshold.
-- **Verification log:** once a day per favourite, the blend's and each model's next-24 h summit snowfall are saved to `~/Library/Application Support/ca.conrad.powradar/store/verification-log.json`. After the 24 h, the snow-depth rise at the nearest station is added. "Forecast accuracy" in the sidebar shows mean error and bias over 30 days.
+- **Verification log:** once a day per favourite, the blend's and each model's next-24 h summit snowfall are saved to `~/Library/Application Support/app.powradar/store/verification-log.json`. After the 24 h, the snow-depth rise at the nearest station is added. "Forecast accuracy" in the sidebar shows mean error and bias over 30 days.
   - Weights are not nudged automatically yet: that needs weeks of data.
 
 ## Resort search (§5.4)
@@ -161,12 +161,12 @@ Settings are saved in `settings.json` in the app data folder. The refresh button
 
 ## Where your data is stored
 
-- `~/Library/Application Support/ca.conrad.powradar/store/`: `settings.json`, `favourites.json`, `alerts.json`, `verification-log.json`, `ski-areas.json`.
-- `~/Library/Caches/ca.conrad.powradar/http/`: downloaded data. Settings → Clear cache empties it.
+- `~/Library/Application Support/app.powradar/store/`: `settings.json`, `favourites.json`, `alerts.json`, `verification-log.json`, `ski-areas.json`.
+- `~/Library/Caches/app.powradar/http/`: downloaded data. Settings → Clear cache empties it.
 
 ## Cache
 
-JSON/XML data goes through the Rust command `fetch_text` (`src-tauri/src/fetch.rs`). It is cached on disk in `~/Library/Caches/ca.conrad.powradar/http/` with a TTL per source. If the network is down, the last copy is used and marked offline. Only the free data hosts from the brief can be fetched. Map tiles are cached by the webview itself.
+JSON/XML data goes through the Rust command `fetch_text` (`src-tauri/src/fetch.rs`). It is cached on disk in `~/Library/Caches/app.powradar/http/` with a TTL per source. If the network is down, the last copy is used and marked offline. Only the free data hosts from the brief can be fetched. Map tiles are cached by the webview itself.
 
 ## Notes
 
