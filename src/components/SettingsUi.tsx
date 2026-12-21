@@ -238,8 +238,8 @@ export function AboutView({ onClose, onBack }: { onClose: () => void; onBack?: (
       </ul>
       <p className="settings__hint">
         Requests identify as “PowRadar/0.1 (personal use)” and are cached on this computer to keep load on these free
-        services low. Data is stored in ~/Library/Application Support/ca.conrad.powradar and
-        ~/Library/Caches/ca.conrad.powradar.
+        services low. Data is stored in ~/Library/Application Support/app.powradar and
+        ~/Library/Caches/app.powradar.
       </p>
     </Modal>
   );

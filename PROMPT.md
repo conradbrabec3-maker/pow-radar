@@ -20,7 +20,7 @@ Personal use only. **No paid services, no credit card, no API keys if avoidable.
 
 ## 1. About me and the goal
 
-- I'm Conrad, an engineering student in Calgary. I ski mostly at **Lake Louise** (also Sunshine, Revelstoke, Kicking Horse, Fernie, Whistler).
+- I ski mostly at **Lake Louise** (also Sunshine, Revelstoke, Kicking Horse, Fernie, Whistler).
 - I want something as accurate as OpenSnow for my own use, built only on free data.
 - Use metric units everywhere: cm, °C, km/h, m. Time zone: America/Edmonton by default, or each resort's local time.
 - Explain any setup I need to do (installs, etc.) in plain steps. Check what OS I'm on before giving OS-specific instructions.
