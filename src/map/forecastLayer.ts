@@ -10,7 +10,7 @@ const LAYER = "forecast-grid";
 const BEFORE_LAYER = "place-labels";
 
 /** §5.2 opacities. */
-const OPACITY: Record<GridLayer, number> = { snowfall: 0.65, temperature: 0.6, snowDepth: 0.6 };
+const OPACITY: Record<GridLayer, number> = { snowfall: 0.65, temperature: 0.6, snowDepth: 0.6, precip: 0.85 };
 
 export interface ForecastLayerParams {
   layer: GridLayer;

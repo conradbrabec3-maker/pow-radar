@@ -6,7 +6,8 @@
  * value at its own elevation (downscale.ts) and colour it with the §8.4 bands.
  */
 import { addProtocol } from "maplibre-gl";
-import { SNOW_DEPTH_BANDS, SNOWFALL_BANDS, TEMPERATURE_STOPS } from "../map/palettes";
+import { RADAR, SNOW_DEPTH_BANDS, SNOWFALL_BANDS, TEMPERATURE_STOPS } from "../map/palettes";
+import { snowFraction } from "../blend/blend";
 import {
   bandColour,
   bilinear,
@@ -16,6 +17,8 @@ import {
   hourIndex,
   LAPSE_C_PER_M,
   latticeSpacing,
+  precipKind,
+  precipStep,
   snowCurve,
   temperatureBands,
   terrariumElevation,
@@ -35,7 +38,13 @@ const SNOWFALL = SNOWFALL_BANDS.map(([v, c]) => [v, hexToRgb(c)] as [number, RGB
 const DEPTH = SNOW_DEPTH_BANDS.map(([v, c]) => [v, hexToRgb(c)] as [number, RGB]);
 const TEMPERATURE = temperatureBands(TEMPERATURE_STOPS.map(([v, c]) => [v, hexToRgb(c)] as [number, RGB]));
 
-export type GridLayer = "snowfall" | "temperature" | "snowDepth";
+/** `precip`: the forecast-radar frames (model precipitation rate drawn in the radar palette). */
+export type GridLayer = "snowfall" | "temperature" | "snowDepth" | "precip";
+const RADAR_RGB = {
+  snow: RADAR.snow.map(hexToRgb),
+  mix: RADAR.mix.map(hexToRgb),
+  rain: RADAR.rain.map(hexToRgb),
+};
 
 /** Decoded DEM tiles (256 KB each), so changing layer or time doesn't re-download and re-decode them. */
 const demCache = new Lru<string, Float32Array>(96);
@@ -107,6 +116,7 @@ export async function renderGridTile(
   const j0 = Math.floor(b.south / s);
   const ni = Math.floor(b.east / s) - i0 + 2;
   const nj = Math.floor(b.north / s) - j0 + 2;
+  if (layer === "precip") return renderPrecip(dem, z, y, b, s, i0, j0, ni, nj, Number(q.get("at")));
   const vals: Array<PointValue | null> = [];
   for (let dj = 0; dj < nj; dj++) {
     for (let di = 0; di < ni; di++) vals.push(pointValue(getPoint(s, i0 + di, j0 + dj), layer, q));
@@ -150,6 +160,71 @@ export async function renderGridTile(
       px[4 * k] = c[0];
       px[4 * k + 1] = c[1];
       px[4 * k + 2] = c[2];
+      px[4 * k + 3] = 255;
+      any = true;
+    }
+  }
+  return any ? createImageBitmap(out) : empty();
+}
+
+/**
+ * A forecast-radar tile: the hour's precipitation (blended water, interpolated between lattice
+ * points) coloured snow / mix / rain from the temperature moved to each pixel's elevation, like the
+ * snowfall layer. Unlike the other layers it also draws over the sea, so storms can be seen coming in.
+ */
+async function renderPrecip(
+  dem: Float32Array,
+  z: number,
+  y: number,
+  b: { west: number; east: number },
+  s: number,
+  i0: number,
+  j0: number,
+  ni: number,
+  nj: number,
+  at: number,
+): Promise<ImageBitmap> {
+  type Cell = { p: number; t: number | null; fl: number | null; z: number };
+  const cells: Array<Cell | null> = [];
+  for (let dj = 0; dj < nj; dj++) {
+    for (let di = 0; di < ni; di++) {
+      const pt = getPoint(s, i0 + di, j0 + dj);
+      const h = pt ? hourIndex(pt.times, at) : -1;
+      const p = h >= 0 ? pt!.precipMm[h] : null;
+      cells.push(p === null || h < 0 ? null : { p, t: pt!.tempC[h], fl: pt!.freezingLevelM[h], z: pt!.elevationM });
+    }
+  }
+  if (cells.every((c) => c === null || c.p < 0.05)) return empty();
+
+  const out = new ImageData(SIZE, SIZE);
+  const px = out.data;
+  const n = 2 ** z;
+  let any = false;
+  for (let py = 0; py < SIZE; py++) {
+    const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + (py + 0.5) / SIZE)) / n))) * 180) / Math.PI;
+    const fj = lat / s - j0;
+    const cj = Math.min(Math.max(Math.floor(fj), 0), nj - 2);
+    const ty = fj - cj;
+    for (let pxl = 0; pxl < SIZE; pxl++) {
+      const k = py * SIZE + pxl;
+      const lon = b.west + ((pxl + 0.5) / SIZE) * (b.east - b.west);
+      const fi = lon / s - i0;
+      const ci = Math.min(Math.max(Math.floor(fi), 0), ni - 2);
+      const tx = fi - ci;
+      const c = (di: number, dj: number) => cells[(cj + dj) * ni + ci + di];
+      const water = bilinear(c(0, 0)?.p ?? null, c(1, 0)?.p ?? null, c(0, 1)?.p ?? null, c(1, 1)?.p ?? null, tx, ty);
+      if (water === null) continue;
+      const step = precipStep(water);
+      if (step < 0) continue;
+      const elev = Math.max(0, dem[k]);
+      const tAt = (cell: Cell | null) => (cell?.t == null ? null : cell.t + LAPSE_C_PER_M * (elev - cell.z));
+      const temp = bilinear(tAt(c(0, 0)), tAt(c(1, 0)), tAt(c(0, 1)), tAt(c(1, 1)), tx, ty);
+      const fl = bilinear(c(0, 0)?.fl ?? null, c(1, 0)?.fl ?? null, c(0, 1)?.fl ?? null, c(1, 1)?.fl ?? null, tx, ty);
+      const kind = temp === null ? "snow" : precipKind(snowFraction(temp, fl, elev));
+      const col = RADAR_RGB[kind][step];
+      px[4 * k] = col[0];
+      px[4 * k + 1] = col[1];
+      px[4 * k + 2] = col[2];
       px[4 * k + 3] = 255;
       any = true;
     }

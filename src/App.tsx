@@ -14,6 +14,7 @@ import { useForecasts } from "./blend/useForecasts";
 import { installExternalLinkHandler } from "./lib/externalLinks";
 import { formatOffset } from "./radar/geomet";
 import { useRadar } from "./radar/useRadar";
+import { buildForecastFrames, forecastFrameTimes } from "./radar/forecastFrames";
 import type { ForecastLegendInfo, RadarLegendInfo } from "./components/MapLegend";
 import type { ForecastLayerParams } from "./map/forecastLayer";
 import { GRID_MIN_ZOOM } from "./grid/protocol";
@@ -136,7 +137,22 @@ export default function App() {
     return () => clearTimeout(t);
   }, [viewCenter, viewZoom]);
   const radarActive = activeLayer === "radar";
-  const radar = useRadar(radarActive, !inGeometCoverage(viewCenter));
+  // Hour-aligned "now" so tiles stay cacheable; ticks over each hour.
+  const [nowHour, setNowHour] = useState(() => Math.floor(Date.now() / HOUR) * HOUR);
+  useEffect(() => {
+    const t = setInterval(() => setNowHour(Math.floor(Date.now() / HOUR) * HOUR), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const radarFeed = useRadar(radarActive, !inGeometCoverage(viewCenter));
+  // The radar timeline continues past the nowcast with the model forecast (radar/forecastFrames.ts).
+  const radar = useMemo(() => {
+    const observed = radarFeed.frames.filter((f) => f.kind === "observed");
+    const last = radarFeed.frames[radarFeed.frames.length - 1];
+    if (!last || !observed.length) return radarFeed;
+    const latest = observed[observed.length - 1].time;
+    const forecast = buildForecastFrames(forecastFrameTimes(last.time, nowHour), latest);
+    return { ...radarFeed, frames: [...radarFeed.frames, ...forecast] };
+  }, [radarFeed, nowHour]);
   const [radarIndex, setRadarIndex] = useState(0);
   const [radarPlaying, setRadarPlaying] = useState(false);
   const radarReadyRef = useRef<((i: number) => boolean) | null>(null);
@@ -166,13 +182,20 @@ export default function App() {
     return () => clearInterval(t);
   }, [radarPlaying, radarActive, radar.frames.length]);
 
-  const radarLabels = useMemo(() => radar.frames.map((f) => formatOffset(f.offsetMin)), [radar.frames]);
+  const radarLabels = useMemo(
+    () => radar.frames.map((f) => (f.kind === "forecast" ? dayClock(f.time) : formatOffset(f.offsetMin))),
+    [radar.frames],
+  );
   const currentFrame = radar.frames[Math.min(radarIndex, radar.frames.length - 1)];
+  const onForecastFrame = currentFrame?.kind === "forecast";
   const radarLegend: RadarLegendInfo = {
     status: radar.status,
     frameCaption: currentFrame
-      ? `${clock(currentFrame.time)}${currentFrame.kind === "nowcast" ? " · nowcast" : ""}`
+      ? currentFrame.kind === "forecast"
+        ? `${dayClock(currentFrame.time)} · model forecast`
+        : `${clock(currentFrame.time)}${currentFrame.kind === "nowcast" ? " · nowcast" : ""}`
       : "",
+    forecastNote: onForecastFrame ? (viewZoom < GRID_MIN_ZOOM ? "Zoom in to see the forecast" : "Model forecast, not radar") : null,
     source: radar.source,
     updated: radar.fetchedAt ? `${ago(radar.fetchedAt)}${radar.stale ? " · offline" : ""}` : null,
     note: radar.note,
@@ -193,12 +216,6 @@ export default function App() {
     return () => clearInterval(t);
   }, [forecastPlaying, radarActive, steps.length, setStepIndex]);
 
-  // Hour-aligned "now" so tiles stay cacheable; ticks over each hour.
-  const [nowHour, setNowHour] = useState(() => Math.floor(Date.now() / HOUR) * HOUR);
-  useEffect(() => {
-    const t = setInterval(() => setNowHour(Math.floor(Date.now() / HOUR) * HOUR), 60_000);
-    return () => clearInterval(t);
-  }, []);
   const forecastParams: ForecastLayerParams | null = radarActive
     ? null
     : isSnowfall
@@ -389,14 +406,15 @@ export default function App() {
           />
           {radarActive ? (
             <TimeSlider
-              prefix="Radar"
+              prefix={onForecastFrame ? "Forecast" : "Radar"}
               labels={radarLabels}
               index={radarIndex}
               onIndexChange={setRadarIndex}
               playing={radarPlaying}
               onPlayingChange={(play) => {
-                // Starting from "Now" or the end replays the whole loop from 2 h ago, like OpenSnow.
-                if (play && (radarIndex === radar.nowIndex || radarIndex === radar.frames.length - 1)) setRadarIndex(0);
+                // Play runs forward from where the slider is (from "Now": into the forecast); from the
+                // end it starts again 2 h ago.
+                if (play && radarIndex === radar.frames.length - 1) setRadarIndex(0);
                 setRadarPlaying(play);
               }}
               nowIndex={radar.nowIndex}

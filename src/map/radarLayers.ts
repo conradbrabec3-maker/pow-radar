@@ -8,6 +8,7 @@ import type { RadarFrame } from "../radar/geomet";
 import type { RadarSource } from "../radar/useRadar";
 import { RAINVIEWER_MAX_ZOOM } from "../radar/rainviewer";
 import { GEOMET_TILE_SIZE } from "../radar/protocol";
+import { GRID_MIN_ZOOM } from "../grid/protocol";
 
 const PREFIX = "radar-";
 const OPACITY = 0.85;
@@ -19,6 +20,8 @@ const ATTRIBUTION: Record<RadarSource, string> = {
     'Radar: <a href="https://eccc-msc.github.io/open-data/msc-geomet/readme_en/">Environment and Climate Change Canada (MSC GeoMet)</a>',
   rainviewer: '<a href="https://www.rainviewer.com/">Weather data by RainViewer</a>',
 };
+
+const FORECAST_ATTRIBUTION = 'Forecast: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0)';
 
 export class RadarLayers {
   private ids: string[] = [];
@@ -53,13 +56,15 @@ export class RadarLayers {
       const isNext = visible && playing && n > 1 && i === (index + 1) % n;
       if (!map.getSource(id)) {
         if (!isCurrent && !isNext) return; // created lazily when first needed
+        const forecast = frame.kind === "forecast";
         map.addSource(id, {
           type: "raster",
           tiles: [frame.tiles],
-          // GeoMet: fewer, bigger tiles (see radar/protocol.ts). RainViewer serves 256-px tiles.
-          tileSize: source === "rainviewer" ? 256 : GEOMET_TILE_SIZE,
-          maxzoom: source === "rainviewer" ? RAINVIEWER_MAX_ZOOM : 12,
-          attribution: source ? ATTRIBUTION[source] : undefined,
+          // GeoMet: fewer, bigger tiles (see radar/protocol.ts). RainViewer and the model grid: 256 px.
+          tileSize: forecast || source === "rainviewer" ? 256 : GEOMET_TILE_SIZE,
+          minzoom: forecast ? GRID_MIN_ZOOM : 0,
+          maxzoom: forecast ? 12 : source === "rainviewer" ? RAINVIEWER_MAX_ZOOM : 12,
+          attribution: forecast ? FORECAST_ATTRIBUTION : source ? ATTRIBUTION[source] : undefined,
         });
         map.addLayer(
           {

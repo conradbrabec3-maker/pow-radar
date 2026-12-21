@@ -67,7 +67,8 @@ export function extractTimeDimension(capabilitiesXml: string, layerName: string)
   return dim ? dim[1].trim() : null;
 }
 
-export type FrameKind = "observed" | "nowcast";
+/** `forecast`: model precipitation after the nowcast (radar/forecastFrames.ts), not radar. */
+export type FrameKind = "observed" | "nowcast" | "forecast";
 
 export interface RadarFrame {
   /** Stable id for map sources/layers. */

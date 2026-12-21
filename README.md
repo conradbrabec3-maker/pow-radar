@@ -27,6 +27,14 @@ Personal, free snow-forecast desktop app (Tauri 2 + React + TypeScript + MapLibr
   - The day list can show all 7 days. Click a day for every model's snow, high, low, wind and depth.
   - The map sliders reach 7 days: temperature and snow depth up to +7 d, and snowfall up to "next 7 days".
 
+- **Forecast radar:**
+  - After the last 2 h of radar and the ~70-min nowcast, the Radar timeline continues with the model forecast: hourly for 2 days, then every 3 h out to 7 days. Press Play from Now to watch storms move through.
+  - These frames are not radar. They are the Open-Meteo blend's precipitation for each hour.
+    - They use the same snow / mix / rain colours as the radar, with each pixel's type set from the temperature at its own elevation.
+    - They also draw over the sea, so storms can be seen coming in.
+    - The legend and slider say "Forecast … · model forecast" while one is shown.
+  - They reuse the forecast-map grid, so they cost no extra API calls. The grid is coarse at low zoom (about 1° between points at the default view), so zoom in for more detail.
+
 ## Install the app
 
 ```bash

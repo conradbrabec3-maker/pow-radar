@@ -201,3 +201,25 @@ export function temperatureBands(stops: Array<[number, RGB]>): Array<[number, RG
   out.push([10, stops[stops.length - 1][1]]);
   return out;
 }
+
+// ---- Forecast radar (model precipitation drawn like radar) ----
+
+/**
+ * Water-equivalent rate (mm/h) thresholds for the 7 radar palette steps (§8.4 RADAR). Chosen to
+ * line up with the GeoMet snow-rate classes we recolour (≈ 1 cm/h of snow ≈ 1 mm/h of water), so a
+ * forecast frame and a radar frame of the same storm look alike.
+ */
+export const PRECIP_STEPS_MM = [0.1, 0.3, 0.6, 1, 2, 4, 8];
+
+/** Palette step (0–6) for a precipitation rate, or -1 when it's too light to draw. */
+export function precipStep(mmPerH: number): number {
+  if (!(mmPerH >= PRECIP_STEPS_MM[0])) return -1;
+  let k = 0;
+  while (k + 1 < PRECIP_STEPS_MM.length && mmPerH >= PRECIP_STEPS_MM[k + 1]) k++;
+  return k;
+}
+
+/** Snow / mix / rain from the snow fraction (as precipTypeOf in the blend). */
+export function precipKind(snowFrac: number): "snow" | "mix" | "rain" {
+  return snowFrac >= 0.95 ? "snow" : snowFrac <= 0.05 ? "rain" : "mix";
+}

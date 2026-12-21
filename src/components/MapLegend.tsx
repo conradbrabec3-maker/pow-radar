@@ -19,11 +19,19 @@ export interface RadarLegendInfo {
   updated: string | null;
   /** Why we fell back to RainViewer, if we did. */
   note: string | null;
+  /** Set while a model-forecast frame is shown (after the nowcast). */
+  forecastNote?: string | null;
 }
 
 function RadarFooter({ info }: { info: RadarLegendInfo }) {
   if (info.status === "loading" || info.status === "idle") return <>Loading live radar…</>;
   if (info.status === "error") return <>Radar unavailable right now. Will retry in 5 min.</>;
+  if (info.forecastNote)
+    return (
+      <>
+        <a href="https://open-meteo.com/">Open-Meteo</a> model blend · {info.forecastNote}
+      </>
+    );
   return (
     <>
       {info.source === "geomet" ? (
